@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Pruebas Fase 3 — Clientes + estados de cotizacion. Requiere backend Fase 0+."""
-import json, sys, urllib.request
+import json, sys, pathlib, urllib.request
 
 API = 'https://script.google.com/macros/s/AKfycbxq47t5I3eSqPmJ7zCnk47_RlHGfIwov8mcI1tJ92yNVvSsUXHU5Pe7DQ2Nx_h1wPP2/exec'
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 resultados = []
 def reg(nombre, ok, detalle=''):
     resultados.append((nombre, ok, detalle))

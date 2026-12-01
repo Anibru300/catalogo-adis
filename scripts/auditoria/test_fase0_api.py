@@ -28,7 +28,9 @@ def _url_backend():
 
 
 API = _url_backend()
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 resultados = []
 def reg(nombre, ok, detalle=''):

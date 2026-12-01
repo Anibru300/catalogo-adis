@@ -16,25 +16,28 @@ cp admin/apps-script.gs /tmp/check.js && node --check /tmp/check.js && echo OK
 
 Debe imprimir `admin/apps-script.gs regenerado (2 partes, N lineas)` y `OK`.
 
-## 2. (OBLIGATORIO, una sola vez) Configurar credenciales en Script Properties
+## 2. (OBLIGATORIO) Credenciales en Script Properties — modelo fail-closed
 
-La clave anterior (`Adisdiseño2026`) estuvo expuesta en el repositorio. El script
-ahora lee las credenciales de las **Script Properties** con fallback a los valores
-por defecto. Para completar la rotación:
+**Desde 2026-11-30 NO hay clave por defecto en el código** (el repo es público y
+la clave original estuvo expuesta). Las credenciales viven ÚNICAMENTE en las
+**Script Properties**; si `ADMIN_CLAVE` no existe, el login se rechaza siempre
+(`NO_PERMITIDO` con instrucción). Cambiar una property toma efecto **inmediato,
+sin redeploy** (se lee en cada ejecución).
 
 1. Abre el proyecto Apps Script (desde la hoja de cálculo: **Extensiones > Apps Script**).
 2. **Configuración del proyecto (⚙️) > Propiedades del script > Agregar propiedad**:
    | Propiedad | Valor |
    |---|---|
    | `ADMIN_USUARIO` | el usuario (ej. `Adis`) |
-   | `ADMIN_CLAVE` | **clave nueva, fuerte, que no haya estado en el repo** |
-3. Guarda. El fallback deja de usarse en cuanto la propiedad existe.
+   | `ADMIN_CLAVE` | **clave fuerte, que no haya estado en el repo** |
+3. Guarda. Entra al panel con la clave nueva para confirmar.
+4. Actualiza `60_DATA/credenciales.local.json` (gitignored, solo en la PC local)
+   con la misma clave — los ~40 scripts de `60_DATA/` y `scripts/auditoria/`
+   la leen de ahí vía `60_DATA/credenciales.py` (o de las env vars
+   `ADIS_USUARIO`/`ADIS_CLAVE`). NINGÚN script lleva ya la clave en el código.
 
-**Orden seguro (no deja a nadie fuera):**
-1. Despliega el nuevo `.gs` (paso 3). El login sigue aceptando la clave vieja (fallback).
-2. Crea las Script Properties con la clave nueva.
-3. Prueba entrar al panel con la clave nueva.
-4. Avisa al usuario del panel y confirma que entró; recién entonces la clave vieja deja de funcionar.
+**Para rotar la clave en el futuro:** edita la property `ADMIN_CLAVE` + el
+archivo `credenciales.local.json`. Nada más (sin redeploy, sin tocar código).
 
 ## 3. Desplegar (misma URL)
 
@@ -52,8 +55,8 @@ cd scripts/auditoria
 "C:\Users\Carlos\AppData\Local\Programs\Python\Python313\python" test_fase0_regresion.py
 ```
 Debe dar **19 PASS + 0 errores JS** (hace login real contra el backend desplegado).
-Si la clave fue rotada, actualizar la clave en el test (`test_fase0_regresion.py`)
-y en cualquier otro script de auditoría que haga login.
+Los tests leen la clave de `60_DATA/credenciales.local.json` (vía
+`60_DATA/credenciales.py`); si rotaste la clave, solo actualiza ese archivo.
 
 ## 5. Autorizaciones (si Google las pide)
 

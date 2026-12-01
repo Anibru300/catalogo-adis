@@ -1,7 +1,14 @@
 # -*- coding: utf-8 -*-
 """Chequeo rapido de los tabs tocados: Gastos (datalist vacio poblable),
 Cobros (formulario otro ingreso) y Configuracion (gestor de categorias)."""
+import sys
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 errors = []
 with sync_playwright() as pw:
@@ -9,8 +16,8 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={"width": 1440, "height": 900})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto("http://localhost:8000/admin/index.html", wait_until="domcontentloaded")
-    page.fill("#loginUser", "Adis")
-    page.fill("#loginPass", "Adisdiseño2026")
+    page.fill("#loginUser", USUARIO)
+    page.fill("#loginPass", CLAVE)
     page.press("#loginPass", "Enter")
     page.wait_for_function("getComputedStyle(document.getElementById('loginView')).display==='none'", timeout=30000)
 

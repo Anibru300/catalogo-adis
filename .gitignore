@@ -19,3 +19,6 @@ Material de Facebock/
 # No es codigo de la plataforma; vive solo en disco local. Se ignora para que
 # no aparezca como "cambios pendientes" en GitHub Desktop.
 ARCHIVO_ADIS/
+
+# (2026-11-30) Credenciales locales de scripts — NUNCA commitear (repo publico)
+60_DATA/credenciales.local.json

@@ -33,23 +33,24 @@
  *  1. Extensiones > Apps Script, borra el contenido y pega TODO este archivo.
  *  2. Credenciales: configura las Script Properties ADMIN_USUARIO y ADMIN_CLAVE
  *     (Proyecto > Configuracion > Propiedades del script; guia paso a paso en
- *     00_CORE/backend/GUIA_DESPLIEGUE.md). Si no existen, se usan los valores
- *     por defecto de abajo. ROTA la clave: la actual estuvo en el repositorio.
+ *     00_CORE/backend/GUIA_DESPLIEGUE.md). OBLIGATORIO: sin ellas el login
+ *     queda deshabilitado (fail-closed, 2026-11-30: el repo es publico y la
+ *     clave vieja estuvo expuesta; ya no hay clave por defecto en el codigo).
  *  3. Despliega: Implementar > Administrar implementaciones > (✏️) > Nueva
  *     VERSION > Implementar. ASI LA URL NO CAMBIA. Si creas "nueva
  *     implementacion", la URL cambia y hay que replicarla en 4 archivos.
  *************************************************************************/
 
 // ======= CREDENCIALES DEL ADMINISTRADOR =======
-// Fuente oficial: Script Properties del proyecto (ADMIN_USUARIO / ADMIN_CLAVE).
-// Fallback: los valores por defecto de abajo, para que el login siga
-// funcionando aunque las propiedades no esten configuradas. Configurarlas y
-// rotar la clave es OBLIGATORIO tras el expose en el repo (guia en
-// 00_CORE/backend/GUIA_DESPLIEGUE.md).
-var ADMIN_USUARIO_DEFAULT = 'Adis';
-var ADMIN_CLAVE_DEFAULT   = 'Adisdiseño2026';
-var ADMIN_USUARIO = PropertiesService.getScriptProperties().getProperty('ADMIN_USUARIO') || ADMIN_USUARIO_DEFAULT;
-var ADMIN_CLAVE   = PropertiesService.getScriptProperties().getProperty('ADMIN_CLAVE')   || ADMIN_CLAVE_DEFAULT;
+// UNICA fuente: Script Properties del proyecto (ADMIN_USUARIO / ADMIN_CLAVE).
+// 2026-11-30 (rotacion): se elimino la clave por defecto del codigo — el repo
+// es publico y la clave anterior estuvo expuesta. FAIL-CLOSED: si la property
+// ADMIN_CLAVE no existe, el login se rechaza siempre (ver handler 'login').
+// Configurar/rotar: Proyecto > Configuracion > Propiedades del script
+// (guia en 00_CORE/backend/GUIA_DESPLIEGUE.md). El cambio de property toma
+// efecto inmediato, SIN redeploy (se lee en cada ejecucion).
+var ADMIN_USUARIO = PropertiesService.getScriptProperties().getProperty('ADMIN_USUARIO') || 'Adis';
+var ADMIN_CLAVE   = PropertiesService.getScriptProperties().getProperty('ADMIN_CLAVE')   || '';
 // ================================================================================
 
 var SHEET_LEADS    = 'Leads';
@@ -1178,6 +1179,11 @@ function doPostInterno(data) {
   /* ----- publicos (sin token) ----- */
 
   if (tipo === 'login') {
+    // Fail-closed (2026-11-30): sin Script Property ADMIN_CLAVE no hay login.
+    // No cuenta como intento fallido para no bloquear al dueño mientras la configura.
+    if (!ADMIN_CLAVE) {
+      throw AdisError('NO_PERMITIDO', 'Login deshabilitado: configura la Script Property ADMIN_CLAVE (Proyecto > Configuración > Propiedades del script).');
+    }
     var cacheL = CacheService.getScriptCache();
     var intentos = Number(cacheL.get('login_fail_' + data.usuario)) || 0;
     if (intentos >= 5) {

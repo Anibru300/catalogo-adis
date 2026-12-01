@@ -4,6 +4,10 @@ import sys, time, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
+
 URL = "http://localhost:8000/admin.html"
 OUT = r"C:\Users\Carlos\Desktop\Pagina\capturas de pantalla de inventario"
 TMP = Path(r"C:\Users\Carlos\Desktop\Pagina\_tmp_foto_prueba.jpg")
@@ -36,8 +40,8 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={"width": 1440, "height": 900})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(URL, wait_until="domcontentloaded")
-    page.fill("#loginUser", "Adis")
-    page.fill("#loginPass", "Adisdiseño2026")
+    page.fill("#loginUser", USUARIO)
+    page.fill("#loginPass", CLAVE)
     page.press("#loginPass", "Enter")
     page.wait_for_function("getComputedStyle(document.getElementById('loginView')).display==='none'", timeout=30000)
     page.evaluate("typeof showTab==='function' && showTab('inventory')")
@@ -65,8 +69,8 @@ with sync_playwright() as pw:
     # --- 2) re-guardar el MISMO producto con sus datos (extiende hoja a 19 cols) ---
     prod = page.evaluate("(function(){const pid=document.querySelector('#invTable tr').dataset.pid;return biz.productos.find(x=>String(x.id)===pid);})()")
     print("Producto de prueba:", prod.get("codigo"))
-    r = page.evaluate("""async (prod) => {
-      const login2 = await apiPost({tipo:'login', usuario:'Adis', clave:'Adisdiseño2026'});
+    r = page.evaluate("""async ({prod, creds}) => {
+      const login2 = await apiPost({tipo:'login', usuario:creds.u, clave:creds.c});
       if (!login2.ok) return {save: login2, cols: null};
       const tok = login2.token;
       const post = (payload) => fetch(CONFIG.API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...payload, token: tok})}).then(x=>x.json());
@@ -79,7 +83,7 @@ with sync_playwright() as pw:
       const g = await (await fetch(CONFIG.API_URL + '?action=productos&token=' + encodeURIComponent(tok))).json();
       const yo = (g.productos||[]).filter(x=>String(x.id)===String(prod.id))[0] || {};
       return {save: resp, cols: {k_foto2:'foto_2' in yo, k_foto3:'foto_3' in yo, k_foto4:'foto_4' in yo}, foto: yo.foto};
-    }""", prod)
+    }""", {"prod": prod, "creds": {"u": USUARIO, "c": CLAVE}})
     print("save_product (re-guardado igual):", json.dumps(r.get("save"), ensure_ascii=False)[:200])
     print("Columnas foto_2..4 presentes:", r.get("cols"), "| foto:", r.get("foto"))
     tiene_cols = {"foto": True, **{k.replace("k_", ""): v for k, v in (r.get("cols") or {}).items()}}

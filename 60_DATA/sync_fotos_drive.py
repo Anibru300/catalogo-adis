@@ -21,9 +21,12 @@ from urllib.parse import urlparse, parse_qs
 
 from playwright.sync_api import sync_playwright
 
+from credenciales import obtener
+
 BASE = Path(__file__).resolve().parents[1]
 DATASET = BASE / '60_DATA' / 'dataset_maestro.json'
 CAMPOS = [('foto', ''), ('foto_2', '_2'), ('foto_3', '_3'), ('foto_4', '_4')]
+USUARIO, CLAVE = obtener()
 
 
 def _cfg():
@@ -94,7 +97,7 @@ def main():
             }""", {'URL': url_backend, 'payload': payload})
             return json.loads(r)
 
-        login = post({'tipo': 'login', 'usuario': 'Adis', 'clave': 'Adisdiseño2026'})
+        login = post({'tipo': 'login', 'usuario': USUARIO, 'clave': CLAVE})
         if not login.get('ok'):
             sys.exit(f'ERROR login: {login}')
         token = login['token']

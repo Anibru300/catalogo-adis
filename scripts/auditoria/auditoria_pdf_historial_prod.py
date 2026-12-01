@@ -19,7 +19,9 @@ from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 
 BASE = 'https://xn--adis-diseo-19a.com/admin.html'
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 SHOTS = pathlib.Path(__file__).resolve().parents[2] / 'screenshots'
 
 fails = 0

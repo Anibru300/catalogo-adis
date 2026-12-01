@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """Inspeccionar estado del panel tras login: token, apiGet, tabla."""
-import sys, time
+import sys, time, pathlib
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 URL = "http://localhost:8000/admin.html"
 with sync_playwright() as pw:
@@ -10,8 +14,8 @@ with sync_playwright() as pw:
     msgs = []
     page.on("console", lambda m: msgs.append(m.text[:150]))
     page.goto(URL, wait_until="domcontentloaded")
-    page.fill("#loginUser", "Adis")
-    page.fill("#loginPass", "Adisdiseño2026")
+    page.fill("#loginUser", USUARIO)
+    page.fill("#loginPass", CLAVE)
     page.press("#loginPass", "Enter")
     time.sleep(6)
     estado = page.evaluate("""(async () => {

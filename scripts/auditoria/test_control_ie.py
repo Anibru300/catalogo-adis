@@ -71,8 +71,9 @@ if not API:
                 API = m.group(1)
                 break
 
-USUARIO = os.environ.get("ADIS_USUARIO", "Adis")
-CLAVE = os.environ.get("ADIS_CLAVE", "Adisdiseño2026")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 def post(payload):
     req = urllib.request.Request(API, data=json.dumps(payload).encode("utf-8"),

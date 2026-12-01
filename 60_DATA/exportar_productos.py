@@ -31,7 +31,9 @@ def _url_backend():
 
 
 URL = _url_backend()
-CREDS = {'usuario': 'Adis', 'clave': 'Adisdiseño2026'}
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
+CREDS = {'usuario': USUARIO, 'clave': CLAVE}
 
 with sync_playwright() as p:
     b = p.chromium.launch()

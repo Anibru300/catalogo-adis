@@ -20,7 +20,8 @@ except Exception:
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 src = (ROOT / '00_CORE' / 'shared_js' / 'admin_core.js').read_text(encoding='utf-8')
 API_URL = re.search(r"API_URL:\s*'([^']+)'", src).group(1)
-USUARIO, CLAVE = "Adis", "Adisdiseño2026"
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 
 def post(payload):

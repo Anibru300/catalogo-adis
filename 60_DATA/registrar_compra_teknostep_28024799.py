@@ -50,8 +50,8 @@ if not API_URL:
     cfg = json.loads((ROOT / "00_CORE/config/plataforma.json").read_text(encoding="utf-8"))
     API_URL = cfg["url_backend"]
 
-USUARIO = "Adis"
-CLAVE = "Adisdiseño2026"
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 ALMACEN = {"id": "e6a5e282", "nombre": "Nogales"}
 FECHA = "2026-11-25"

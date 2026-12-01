@@ -29,7 +29,9 @@ def _url_backend():
 
 
 URL = _url_backend()
-CREDS = {'usuario': 'Adis', 'clave': 'Adisdiseño2026'}
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
+CREDS = {'usuario': USUARIO, 'clave': CLAVE}
 
 dataset = json.load(open(BASE / '60_DATA' / 'dataset_maestro.json', encoding='utf-8'))
 

@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """Prueba real del exportador Excel: hace click, captura la descarga y la inspecciona."""
-import sys, time, zipfile, re
+import sys, time, zipfile, re, pathlib
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 URL = "http://localhost:8000/admin.html"
 DEST = r"C:\Users\Carlos\Desktop\Pagina\capturas de pantalla de inventario"
@@ -12,8 +16,8 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={"width": 1440, "height": 900})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(URL, wait_until="domcontentloaded")
-    page.fill("#loginUser", "Adis")
-    page.fill("#loginPass", "Adisdiseño2026")
+    page.fill("#loginUser", USUARIO)
+    page.fill("#loginPass", CLAVE)
     page.press("#loginPass", "Enter")
     page.wait_for_function("getComputedStyle(document.getElementById('loginView')).display==='none'", timeout=30000)
     page.evaluate("typeof showTab==='function' && showTab('inventory')")

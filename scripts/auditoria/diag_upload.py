@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """Diagnostico: llamada directa a upload_foto contra el backend desplegado."""
-import sys, json, base64
+import sys, json, base64, pathlib
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 URL_BACKEND = "https://script.google.com/macros/s/AKfycbxq47t5I3eSqPmJ7zCnk47_RlHGfIwov8mcI1tJ92yNVvSsUXHU5Pe7DQ2Nx_h1wPP2/exec"
 
@@ -30,7 +34,7 @@ with sync_playwright() as pw:
         }""", {"URL": URL_BACKEND, "payload": payload})
         return r
 
-    login = json.loads(post({"tipo": "login", "usuario": "Adis", "clave": "Adisdiseño2026"}))
+    login = json.loads(post({"tipo": "login", "usuario": USUARIO, "clave": CLAVE}))
     print("login:", login.get("ok"))
     token = login.get("token", "")
     r = post({"tipo": "upload_foto", "token": token, "nombre": "DIAGNOSTICO",

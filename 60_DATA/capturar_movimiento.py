@@ -52,8 +52,8 @@ for cand in ["00_CORE/shared_js/admin_core.js", "00_CORE/shared_js/admin_core.sr
 if not API_URL:
     sys.exit("No encontré CONFIG.API_URL en 00_CORE/shared_js/admin_core.js")
 
-USUARIO = "Adis"
-CLAVE = "Adisdiseño2026"
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 
 def post(payload):

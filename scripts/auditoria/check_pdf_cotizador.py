@@ -19,7 +19,9 @@ from playwright.sync_api import sync_playwright
 ADMIN = pathlib.Path(__file__).resolve().parents[2] / 'public'
 SALIDA = pathlib.Path(__file__).resolve().parents[2] / 'screenshots' / 'pdf_check'
 SALIDA.mkdir(parents=True, exist_ok=True)
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 # --- imagenes de prueba reales (colores distintos para detectar solapamientos)
 def img_b64(color, texto, w=1100, h=750):

@@ -35,8 +35,9 @@ for cand in ["00_CORE/shared_js/admin_core.js", "00_CORE/shared_js/admin_core.sr
 if not API:
     sys.exit("No encontre CONFIG.API_URL")
 
-USUARIO = os.environ.get("ADIS_USUARIO", "Adis")
-CLAVE = os.environ.get("ADIS_CLAVE", "Adisdiseño2026")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 CATS_GASTOS_NUEVAS = ["Compra de mercancía", "Materiales para obra", "Gasolina y combustible", "Viáticos",
     "Alimentos de trabajo", "Nómina", "Renta", "Servicios", "Paquetería", "Papelería", "Mantenimiento",

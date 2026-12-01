@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """Capturas de verificacion del rediseño de Inventario (header fuera, filtro almacen)."""
-import sys, time
+import sys, time, pathlib
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 OUT = r"C:\Users\Carlos\Desktop\Pagina\capturas de pantalla de inventario"
 URL = "http://localhost:8000/admin.html"
@@ -12,8 +16,8 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={"width": 1440, "height": 900})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(URL, wait_until="domcontentloaded")
-    page.fill("#loginUser", "Adis")
-    page.fill("#loginPass", "Adisdiseño2026")
+    page.fill("#loginUser", USUARIO)
+    page.fill("#loginPass", CLAVE)
     page.press("#loginPass", "Enter")
     page.wait_for_function("document.getElementById('loginView').style.display==='none' || document.getElementById('loginView').classList.contains('hidden') || getComputedStyle(document.getElementById('loginView')).display==='none'", timeout=30000)
     # ir a Inventario

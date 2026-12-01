@@ -5,7 +5,9 @@ import sys, json, pathlib, threading, functools, http.server
 from playwright.sync_api import sync_playwright
 
 ADMIN = pathlib.Path(__file__).resolve().parents[2] / 'public'
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ADMIN))
 server = http.server.HTTPServer(('127.0.0.1', 0), handler)

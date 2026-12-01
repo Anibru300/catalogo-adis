@@ -11,6 +11,10 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
+
 PUBLIC = Path(__file__).resolve().parent.parent.parent / "public"
 ADMIN = PUBLIC / "admin.html"
 
@@ -86,8 +90,8 @@ with sync_playwright() as pw:
     }}""")
 
     # Login
-    page.fill("#loginUser", "Adis")
-    page.fill("#loginPass", "Adisdiseño2026")
+    page.fill("#loginUser", USUARIO)
+    page.fill("#loginPass", CLAVE)
     page.click("button[type=submit], #loginView .btn-solid, #loginView button")
     page.wait_for_timeout(800)
 

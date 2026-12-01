@@ -7,10 +7,12 @@ Requiere el backend Fase 0+ desplegado (auto-detecta; omite si es viejo).
 Datos: crea producto TEST-FASE1, lo limpia al terminar.
 Uso: python test_fase1_api.py
 """
-import json, sys, urllib.request, urllib.error
+import json, sys, pathlib, urllib.request, urllib.error
 
 API = 'https://script.google.com/macros/s/AKfycbxq47t5I3eSqPmJ7zCnk47_RlHGfIwov8mcI1tJ92yNVvSsUXHU5Pe7DQ2Nx_h1wPP2/exec'
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 resultados = []
 def reg(nombre, ok, detalle=''):
     resultados.append((nombre, ok, detalle))

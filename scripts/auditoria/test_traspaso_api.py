@@ -13,7 +13,7 @@ origen=destino, fecha futura/retroactiva, producto repetido, costo intacto.
 
 Uso: python test_traspaso_api.py
 """
-import json, sys, datetime, urllib.request, urllib.error
+import json, sys, datetime, pathlib, urllib.request, urllib.error
 
 try:
     sys.stdout.reconfigure(encoding='utf-8')
@@ -21,7 +21,9 @@ except Exception:
     pass
 
 API = 'https://script.google.com/macros/s/AKfycbxq47t5I3eSqPmJ7zCnk47_RlHGfIwov8mcI1tJ92yNVvSsUXHU5Pe7DQ2Nx_h1wPP2/exec'
-USUARIO, CLAVE = 'Adis', 'Adisdiseño2026'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 HOY = datetime.date.today()
 AYER = (HOY - datetime.timedelta(days=1)).isoformat()
 MANANA = (HOY + datetime.timedelta(days=1)).isoformat()

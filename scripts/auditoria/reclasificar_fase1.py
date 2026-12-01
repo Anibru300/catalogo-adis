@@ -35,8 +35,9 @@ if not API:
 if not API:
     sys.exit("No encontre CONFIG.API_URL")
 
-USUARIO = os.environ.get("ADIS_USUARIO", "Adis")
-CLAVE = os.environ.get("ADIS_CLAVE", "Adisdiseño2026")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 # Grupos autorizados por el dueno el 2026-11-06 (tabla de revision).
 # ACTUALIZADO 2026-11-06 (conciliacion definitiva): cubre los 49 activos.

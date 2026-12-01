@@ -84,7 +84,11 @@ Mapa de relaciones: **`00_CORE/MAPA_DEPENDENCIAS.md`**.
   `track` (rate-limit 120 eventos/10 min por huella UA|idioma|ancho + dedup 45 s),
   `reviews` (solo activas).
 - Panel: `noindex`, `Disallow: /admin.html`. Protección real = login.
-- **Pendiente del dueño**: rotar `ADMIN_CLAVE` (expuesta en el repo).
+- **Credenciales (2026-11-30)**: viven SOLO en Script Properties del proyecto
+  (`ADMIN_USUARIO`/`ADMIN_CLAVE`); el código es **fail-closed** (sin property
+  `ADMIN_CLAVE` no hay login) y el repo público ya no contiene ninguna clave.
+  Rotar = editar la property + `60_DATA/credenciales.local.json` (gitignored,
+  la leen los ~40 scripts vía `60_DATA/credenciales.py`). Sin redeploy.
 
 ## 5. Contrato de API
 

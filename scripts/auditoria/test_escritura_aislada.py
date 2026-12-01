@@ -42,8 +42,9 @@ if not API:
 if prod and API.rstrip("/") == prod.rstrip("/"):
     sys.exit("BLOQUEADO: ADIS_API_URL apunta a PRODUCCION. Usa la URL de la copia de prueba.")
 
-USUARIO = os.environ.get("ADIS_USUARIO", "Adis")
-CLAVE = os.environ.get("ADIS_CLAVE", "Adisdiseño2026")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
 
 resultados = []
 

@@ -13,6 +13,10 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '60_DATA'))
+from credenciales import obtener
+USUARIO, CLAVE = obtener()
+
 BACKEND = "https://script.google.com/macros/s/AKfycbxq47t5I3eSqPmJ7zCnk47_RlHGfIwov8mcI1tJ92yNVvSsUXHU5Pe7DQ2Nx_h1wPP2/exec"
 MAESTRO = Path(r"C:\Users\Carlos\Desktop\Pagina\60_DATA\dataset_maestro.json")
 
@@ -26,9 +30,9 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     pg = b.new_page()
     pg.goto("about:blank")
-    r = pg.evaluate("""async ({BACKEND, datos}) => {
+    r = pg.evaluate("""async ({BACKEND, datos, creds}) => {
       const login = await (await fetch(BACKEND, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({tipo:'login', usuario:'Adis', clave:'Adisdiseño2026'})})).json();
+        body: JSON.stringify({tipo:'login', usuario:creds.u, clave:creds.c})})).json();
       if (!login.ok) return {error: 'login fallo: ' + JSON.stringify(login)};
       const tok = login.token;
       const post = (payload) => fetch(BACKEND, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -45,7 +49,7 @@ with sync_playwright() as pw:
               foto2_key: conFoto2,
               adler: {estado: adler.estado, notas: String(adler.notas).slice(0, 40), fecha: adler.fecha_actualizacion,
                       foto: adler.foto, foto_2: adler.foto_2}};
-    }""", {"BACKEND": BACKEND, "datos": datos})
+    }""", {"BACKEND": BACKEND, "datos": datos, "creds": {"u": USUARIO, "c": CLAVE}})
     b.close()
 
 print(json.dumps(r, ensure_ascii=False, indent=1)[:1500])
