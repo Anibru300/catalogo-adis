@@ -66,9 +66,31 @@ costo MXN → costo inflado ×18.5.
 - El dueño debe **borrar el archivo "reparacion"** del editor de Apps Script
   (los one-offs ya corrieron; son idempotentes pero no deben quedar).
 
-## 5. PENDIENTES HEREDADOS (sin cambio)
+## 5. CIERRE DE PENDIENTES 2 Y 3 (misma jornada, por la noche)
+
+- **Pendiente 3 (categorías de transición): YA ESTABA RESUELTO.** Verificado
+  contra producción: Config tiene exactamente las 20 categorías de gasto + 7
+  de ingreso nuevas, cero viejas. El dry-run de
+  `actualizar_categorias_etapa1.py` confirma: nada que agregar/quitar/mapear.
+  El pendiente estaba desactualizado.
+- **Pendiente 2 (catálogo duplicado): RESUELTO con limpieza mínima.**
+  Hallazgos: `public/catalogos/` pesaba 79 MB; 60 MB eran 2 PDFs huérfanos
+  (`catalogo.pdf` + `catalogo_adis.pdf`, ningún página los enlazaba) →
+  **eliminados**. El sitio enlazaba `catalogo_persianas-y-cortinas.pdf`
+  **inexistente (404 al cliente)** → el generador (`paginas.py`) ahora solo
+  enlaza el PDF de una categoría **si el archivo existe** (tarjeta del index
+  y botón del hero de categoría). Rebuild verificado: 0 links PDF rotos en
+  todo el sitio (ES+EN), las 10 categorías con PDF conservan su botón,
+  Persianas queda sin botón hasta que se publique su PDF. Drift gate
+  `verificar_fuentes.py`: **FUENTES CONSISTENTES (258/258)**.
+  Los 10 PDFs vigentes se conservan como snapshots estáticos 2025 (sin
+  precios, riesgo bajo); regenerarlos desde datos actuales queda como
+  proyecto opcional documentado en `10_SITIO_PUBLICO/CONTEXTO.md`.
+
+## 6. PENDIENTES HEREDADOS (lo que queda)
 
 1. 🔴 **Rotar `ADMIN_CLAVE`** (sigue expuesta en el repo).
-2. Catálogo duplicado: `public/catalogos` (Drive) vs hoja Productos del ERP.
-3. Retirar viejas categorías de transición (`--quitar-viejas`).
-4. Fotos de cotización solo visibles en el navegador que las creó.
+2. Fotos de cotización solo visibles en el navegador que las creó.
+3. (Opcional) Regenerar los catálogos PDF desde los datos actuales del sitio.
+4. (Detectado hoy) `Archivos de Inventario/28024798.pdf` nuevo sin registrar —
+   ¿factura por capturar como gasto?

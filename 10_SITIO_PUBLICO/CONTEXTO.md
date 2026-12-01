@@ -38,6 +38,15 @@
 - **Genera**: `public/` (HTML, `style.css` 75 KB minificado, `products.json`,
   `sitemap.xml` 48 URLs, `robots.txt`, img webp, media, `en/` espejo 24
   páginas, `admin.html` copiado del panel).
+- **`public/catalogos/` (PDFs descargables, ~22 MB)**: NO los genera el build —
+  son snapshots estáticos (diseño 2025, sin precios; los HTML de
+  `catalogos/html/` son sus masters de impresión, no enlazados). El generador
+  solo enlaza el PDF de una categoría **si el archivo existe** en
+  `catalogos/pdf/` (fix 2026-11-30: antes enlazaba siempre → 404 en Persianas,
+  que aún no tiene PDF). 2026-11-30: eliminados los huérfanos `catalogo.pdf` y
+  `catalogo_adis.pdf` (−60 MB, ningún página los enlazaba). Si se agrega el PDF
+  de una categoría nueva, basta soltarlo en `catalogos/pdf/` con el nombre
+  `catalogo_<slug>.pdf` y rebuild — el botón aparece solo.
 - **products.json**: productos (name/name_en, category, url, thumb, price
   "Consultar") + research/research_en (FAQs/curiosos). **Sin costos** —
   regla de seguridad: los costos viven solo en la hoja Productos (01).

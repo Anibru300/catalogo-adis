@@ -112,11 +112,16 @@ def generate_index(categories):
         'Persianas y Cortinas': svg_icon('blinds', size=28),
     }
 
-    # Tarjetas de descarga por categoría
+    # Tarjetas de descarga por categoría. Solo se muestra la tarjeta si el
+    # PDF existe en public/catalogos/pdf (evita links 404, p.ej. Persianas
+    # aun no tiene catalogo PDF publicado).
     downloads_html = ''
+    pdf_dir = OUTPUT_DIR / 'catalogos' / 'pdf'
     for cat in categories:
         cat_slug_pdf = cat["name"].lower().replace(' ', '-').replace('ñ','n').replace('á','a').replace('é','e').replace('í','i').replace('ó','o').replace('ú','u')
         pdf_name = f'catalogo_{cat_slug_pdf}.pdf'
+        if not (pdf_dir / pdf_name).exists():
+            continue
         total_prods = len(cat["direct_products"])
         for sub in cat["subcategories"]:
             total_prods += len(sub["products"])
@@ -1060,6 +1065,12 @@ def generate_category_page(cat, categories):
         wa_hero_url = whatsapp_url(CONTACTO["whatsapp"], "Hola ADIS, vi el catalogo de " + cat["name"] + " y quiero asesoria para elegir el mejor producto para mi proyecto.")
     cat_slug_pdf = cat["name"].lower().replace(' ', '-').replace('ñ','n').replace('á','a').replace('é','e').replace('í','i').replace('ó','o').replace('ú','u')
     pdf_url = f"catalogos/pdf/catalogo_{cat_slug_pdf}.pdf"
+    # Boton de descarga solo si el PDF existe (evita 404, p.ej. Persianas)
+    pdf_btn_html = ''
+    if (OUTPUT_DIR / 'catalogos' / 'pdf' / f'catalogo_{cat_slug_pdf}.pdf').exists():
+        pdf_onclick = "gtag('event','pdf_download',{'category':'" + cat["name"] + "'})"
+        pdf_btn_html = ('<a href="' + p(pdf_url) + '" class="btn-outline" download onclick="' + pdf_onclick + '">'
+                        + i18n('cat_cta_download') + '</a>')
 
     # Schemas de productos para esta categoría (image = array: principal + galería)
     product_schemas_html = ''
@@ -1167,7 +1178,7 @@ def generate_category_page(cat, categories):
       <div class="hero-cat-actions">
         <a href="{wa_hero_url}" class="btn-primary btn-wa" target="_blank" onclick="gtag('event','whatsapp_click',{{'location':'hero_category','category':'{cat['name']}'}})">{i18n('cta_quote_whatsapp')}</a>
         <a href="tel:{CONTACTO['tel_mx_link']}" class="btn-outline" onclick="gtag('event','contacto_click',{{'tipo':'tel_mx','location':'hero_category'}})">{i18n('cat_cta_call')}</a>
-        <a href="{p(pdf_url)}" class="btn-outline" download onclick="gtag('event','pdf_download',{{'category':'{cat['name']}'}})">{i18n('cat_cta_download')}</a>
+        {pdf_btn_html}
       </div>
     </div>
   </section>
