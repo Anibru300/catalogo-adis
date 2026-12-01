@@ -131,6 +131,28 @@ negocio.
   **LAM-042 Lambrín Blanco** + GAS-2026-0072 (inventario) + entrada a Nogales
   + pago. Stock final Nogales: 79 piezas (84 − 12 vendidas + 7 blancos).
 
+### Tanda 2 (movimientos que faltaban)
+
+Script: `60_DATA/registrar_movimientos_2026-11-30b.py`. El dueño confirmó:
+las únicas ventas Onix fueron 4 hojas en total (2 del 26 + 2 de hoy) y **no
+hay nada pendiente de cobro**.
+
+- **Cobro COB-2026-0002**: $190 USD efectivo (fecha 26/nov) → VEN-2026-0002
+  **PAGADA**. No se re-registró la venta: ya ERA la venta real (las ventas son
+  histórico protegido; VEN-2026-0001 quedó CANCELADA y no cuenta en nada).
+- **Venta VEN-2026-0008** (hoy): 2 Onix @ $95 + 1 Cuarzo @ $80 = **$270 USD**
+  efectivo, cobro **COB-2026-0003** → PAGADA. Utilidad $3,641.28 MXN (el fix
+  de moneda calculando perfecto: 270×18.5 − 3×451.24). Stock: Onix 7→5,
+  Cuarzo 5→4.
+- **GAS-2026-0073** gas $30 USD (operativo) y **GAS-2026-0074** desayuno
+  $300 MXN (operativo), ambos con pago efectivo.
+- **CxC queda en CERO** — sin cuentas por cobrar.
+- Auditoría de consistencia corrida: cadena de kardex íntegra en los 44 pares
+  producto-almacén (jamás existencia negativa); stock = suma exacta de
+  movimientos. Los únicos "descuadres" son 40 movimientos huérfanos de las
+  pruebas FASE de septiembre (productos de test ya borrados; stock 0, ruido
+  histórico sin efecto).
+
 ## 8. PENDIENTES HEREDADOS (lo que queda)
 
 1. 🔴 **Rotar `ADMIN_CLAVE`**: código ya listo (fail-closed, commit `52af429`);
