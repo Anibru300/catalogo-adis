@@ -87,10 +87,35 @@ costo MXN → costo inflado ×18.5.
   precios, riesgo bajo); regenerarlos desde datos actuales queda como
   proyecto opcional documentado en `10_SITIO_PUBLICO/CONTEXTO.md`.
 
-## 6. PENDIENTES HEREDADOS (lo que queda)
+## 6. RECONTEO FÍSICO — INVENTARIO DESDE CERO (noche)
 
-1. 🔴 **Rotar `ADMIN_CLAVE`** (sigue expuesta en el repo).
+Decisión del dueño: **todas las existencias de todos los almacenes a CERO**;
+las únicas existencias oficiales son las de las facturas Teknostep
+28024798 y 28024799. Script: `60_DATA/reconteo_inventario_2026-11-30.py`
+(dry-run + `--aplicar`; respaldo previo en `respaldo_reconteo_2026-11-30.json`).
+
+- **Puesta a cero**: 25 renglones (salida por el total, ref
+  `RECONTEO-2026-11-30`) — incluye los lotes duplicados ×3 de Rio rico y los
+  productos viejos (KAYLI, DALMATA, ISA, Adler, KL*…). Nota técnica: el
+  endpoint `movimiento` rechaza cantidad≤0, por eso la puesta a cero es
+  SALIDA por el total (kardex con rastro completo), no ajuste a 0.
+- **Compra F-28024798 registrada**: gasto **GAS-2026-0065** "Compra de
+  mercancía" (naturaleza inventario) **$20,757.04** + pago total
+  **PAG-2026-0054** (tarjeta de débito, PUE). 46 placas mármol digital
+  (11 modelos) @ **$451.24** c/IVA → entradas TODAS a **Nogales**, proveedor
+  Teknostep en el kardex, último costo de los 11 productos actualizado.
+  Onix quedó con **7** (decisión del dueño: tal cual factura, sin descontar
+  las 2 vendidas el 26).
+- **F-28024799 (lambrín)**: ya estaba registrada (GAS-2026-0060) y su stock
+  coincidía exacto (14/14/5/5) → se excluyó del cero para no duplicar kardex.
+- **Verificación final**: 15 renglones con existencia, **84 piezas** en total
+  (46 mármol + 38 lambrín), TODO lo demás en 0, gasto PAGADA, costos
+  actualizados. 100% conforme.
+
+## 7. PENDIENTES HEREDADOS (lo que queda)
+
+1. 🔴 **Rotar `ADMIN_CLAVE`**: código ya listo (fail-closed, commit `52af429`);
+   falta que el dueño cree las Script Properties con la clave nueva + actualice
+   `60_DATA/credenciales.local.json` + redeploy. Pasos en `00_CORE/backend/GUIA_DESPLIEGUE.md` §2.
 2. Fotos de cotización solo visibles en el navegador que las creó.
 3. (Opcional) Regenerar los catálogos PDF desde los datos actuales del sitio.
-4. (Detectado hoy) `Archivos de Inventario/28024798.pdf` nuevo sin registrar —
-   ¿factura por capturar como gasto?
