@@ -406,12 +406,12 @@
       <div class="toolbar">
         <h2 style="margin:0;">Inventario</h2>
         <input id="invSearch" placeholder="Buscar código o nombre..." oninput="renderInventory()" style="width:200px;">
-        <select id="invAlmacen" onchange="renderInventory()"></select>
+        <select id="invAlmacen" onchange="renderInventory()" title="Almacén: la columna Existencia muestra lo de ese almacén"></select>
+        <select id="invFExist" onchange="renderInventory()" style="width:170px;" title="Filtrar por existencia (en el almacén elegido, o total si es 'Todos los almacenes')"><option value="">Toda existencia</option><option value="con">Solo con existencia</option><option value="sin">Sin existencia</option></select>
         <label style="margin:0;display:flex;gap:0.35rem;align-items:center;font-size:0.75rem;"><input type="checkbox" id="invVerInactivos" onchange="renderInventory()" style="width:auto;">Ver inactivos</label>
         <button class="btn btn-sm" onclick="showProductForm()">＋ Producto</button>
         <button class="btn btn-sm" onclick="showPricesForm()">Precios</button>
         <button class="btn btn-sm" onclick="showWarehouseForm()">＋ Almacén</button>
-        <button class="btn btn-sm" onclick="showTraspasoForm()" title="Mover material de un almacén a otro (multi-producto, con folio TRA-)">⇄ Traspaso</button>
         <button class="btn btn-sm" onclick="showConfigForm()">Moneda</button>
         <button class="btn btn-sm" onclick="invExcel()" title="Descargar Excel profesional (.xlsx) con los filtros actuales">⬇ Excel</button>
         <button class="btn btn-sm" onclick="printInventory()" title="Vista de impresión / PDF con los filtros actuales">🖨 Imprimir</button>
@@ -422,8 +422,8 @@
         <div class="card-box inv-table-wrap">
           <div class="inv-body-scroll">
             <table>
-              <colgroup><col style="width:56px"><col style="width:86px"><col><col style="width:92px"><col style="width:86px"><col style="width:86px"><col style="width:74px"><col style="width:98px"><col style="width:120px"><col style="width:52px"><col style="width:104px"></colgroup>
-              <thead><tr><th></th><th>Código</th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Margen</th><th>Existencia</th><th title="Click en un almacén para trasladar existencia a otro almacén">Almacén</th><th>Mín</th><th></th></tr></thead>
+              <colgroup><col style="width:92px"><col><col style="width:126px"><col style="width:104px"><col style="width:104px"><col style="width:70px"><col style="width:86px"><col style="width:140px"><col style="width:48px"><col style="width:108px"></colgroup>
+              <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Margen</th><th>Existencia</th><th title="Click en un almacén para trasladar existencia a otro almacén">Almacén</th><th>Mín</th><th></th></tr></thead>
               <tbody id="invTable"><tr><td colspan="10" class="muted">Cargando…</td></tr></tbody>
             </table>
           </div>

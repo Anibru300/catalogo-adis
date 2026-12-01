@@ -82,7 +82,11 @@
 ## FRONTEND (`admin/index.html`, tab `inventory` + formularios del menú)
 
 - **Vista**: `inventory` — dashboard (total/activos/sin foto/revisión), buscador con
-  filtros, tabla de productos con foto lateral al seleccionar, **kardex por producto**
+  filtros (texto, almacén, **existencia** `#invFExist` 2026-11-30: toda / solo con /
+  sin existencia — medida en el almacén elegido o total; reemplaza el viejo
+  comportamiento de ocultar ceros al elegir almacén), tabla de productos **sin
+  miniatura** (2026-11-30: la foto se ve en el panel lateral al tocar la fila;
+  el espacio va al nombre), **kardex por producto**
   (2026-11-25: cantidades con signo +/− coloreado, columnas Almacén/Proveedor/Notas,
   filtros fecha+tipo, export CSV e imprimir).
 - **Formularios**: `showMovForm(tipo)` unificado entrada/salida (proveedor+factura en
@@ -95,13 +99,21 @@
   `searchMovProducts` L2386, `renderInventory` L2008, `loadProductHistory` L2091,
   `renderMovs/renderMovFiltered` L2119/2149, `movCSV` L2161, `printMovs` L2176,
   `showPricesForm` L2197, `savePrices` L2229, `showProductForm` L2239, `saveAdjust` L2345.
-- **Traspasos (2026-11-25)**: botón "⇄ Traspaso" (toolbar inventory) →
-  `showTraspasoForm` (multi-producto: `searchTraProducts` solo muestra productos
-  con existencia en el origen, `renderTraItems` con disponible por fila,
-  `saveTraspaso` = 1 POST). El traslado rápido por chip de almacén
-  (`transferForm`/`applyTransfer`) usa el MISMO endpoint (antes: 2 POSTs
-  no atómicos). Historial muestra `doc_tipo=TRASPASO` como "🔀 TRA-…"
-  (`movDocTxt`/`movCSV`).
+- **Traspasos (integrado 2026-11-30)**: el traspaso es un **tipo más** del
+  formulario unificado `showMovForm` (`#mTipoMov='traspaso'`): el almacén pasa
+  a ser ORIGEN (`movAlmacenCambio`/`movDestinoAuto` mantienen destino
+  auto-distinto), el buscador solo lista productos con existencia en el origen,
+  cada fila muestra "Disp. en origen" con ⚠️ si excede, y `saveMovLote` hace el
+  MISMO 1 POST al endpoint atómico. El botón independiente "⇄ Traspaso" del
+  toolbar se eliminó; `showTraspasoForm(preOrigen)` queda como wrapper que abre
+  el formulario unificado en modo traspaso. Las funciones `tra*` viejas se
+  borraron. OJO: en modo traspaso el onchange de cantidad re-renderiza las
+  filas (refresca el disponible); en entrada/salida solo actualiza totales
+  (un rebuild rompe la captura encadenada de inputs).
+  El traslado rápido por chip de almacén (`transferForm`/`applyTransfer`) usa
+  el MISMO endpoint. Historial muestra `doc_tipo=TRASPASO` como "🔀 TRA-…"
+  (`movDocTxt`/`movCSV`). Pruebas: `test_traspaso_ui.py` 27/27 (filtros nuevos
+  + traspaso integrado + chip), `test_movimientos_ui.py` 21/21.
 - **Estados**: cache `movsCache`, `priceRowsCache`; filtros del historial en cliente.
 
 ## PERMISOS

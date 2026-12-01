@@ -193,7 +193,6 @@
   #invTable th { font-size:0.66rem; }
   #invTable td:nth-child(5), #invTable td:nth-child(6) { white-space:nowrap; font-size:0.74rem; }
   /* Miniatura de foto dentro de la tabla */
-  .inv-thumb img { width:44px; height:44px; object-fit:contain; border-radius:6px; background:#fff; border:1px solid var(--line); display:block; }
   /* Chips de almacen: click = trasladar existencia */
   .wh-chip { display:inline-block; background:rgba(176,140,61,0.08); border:1px solid var(--gold-soft); color:var(--gold-strong); border-radius:12px; padding:0.08rem 0.5rem; font-size:0.68rem; font-family:inherit; cursor:pointer; margin:0.05rem 0; white-space:nowrap; }
   .wh-chip:hover { background:var(--gold); color:#fff; }

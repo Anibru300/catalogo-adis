@@ -109,13 +109,20 @@ function renderInventory(){
     '<div class="pnl-card '+(stockBajo?'bad':'')+'"><div class="k">Stock bajo</div><div class="v">'+stockBajo+'</div></div>' +
     '<div class="pnl-card"><div class="k">Valor inventario</div><div class="v" style="font-size:0.95rem;">'+fmtMoney(valorInv)+' '+esc(base)+'</div></div>' +
     '<div class="pnl-card '+(revision?'bad':'')+'"><div class="k">Revisión manual</div><div class="v">'+revision+'</div></div>';
+  // Filtro de existencia (2026-11-30): 'con' = solo con existencia, 'sin' = sin
+  // existencia; se mide en el almacén elegido o en el TOTAL si es 'Todos'.
+  // (Antes elegir almacén ocultaba siempre los de existencia 0 ahi; ahora eso
+  // lo controla este filtro.)
+  const fex = $('invFExist') ? $('invFExist').value : '';
+  const existDe = p => aid ? stockEn(p.id, aid) : stockTotal(p.id);
   let lista = biz.productos.filter(p=>{
     if (!verInactivos && p.estado==='inactivo') return false;
-    if (aid && stockEn(p.id, aid)===0) return false; // solo productos con existencia en ese almacén
+    if (fex==='con' && existDe(p)<=0) return false;
+    if (fex==='sin' && existDe(p)>0) return false;
     if (q && !(String(p.codigo||'').toLowerCase().includes(q) || String(p.nombre||'').toLowerCase().includes(q))) return false;
     return true;
   });
-  if (!lista.length) { $('invTable').innerHTML='<tr><td colspan="11" class="muted">'+(aid?'Sin productos con existencia en este almacén.':'Sin productos. Dale a "＋ Producto" o importa tu lista.')+'</td></tr>'; return; }
+  if (!lista.length) { $('invTable').innerHTML='<tr><td colspan="10" class="muted">'+(fex==='con'?'Ningún producto con existencia'+(aid?' en este almacén.':'.'):fex==='sin'?'Ningún producto sin existencia'+(aid?' en este almacén.':'.'):'Sin productos. Dale a "＋ Producto" o importa tu lista.')+'</td></tr>'; invListaCache = lista; return; }
   invListaCache = lista;
   $('invTable').innerHTML = lista.map(p=>{
     const costo=Number(p.costo)||0, precio=Number(p.precio)||0;
@@ -130,10 +137,11 @@ function renderInventory(){
     const mon = esc(p.moneda||'MXN');
     const inact = p.estado==='inactivo';
     const revision = String(p.notas||'').indexOf('REVISION')>=0;
+    // Sin miniatura en la tabla (2026-11-30): la foto se ve al tocar el
+    // producto (panel lateral); el espacio se aprovecha para el nombre.
     return '<tr data-pid="'+p.id+'" onclick="selectProduct(\''+p.id+'\')" class="'+(inact?'inv-inactive ':'')+(selectedProdId===p.id?'inv-selected':'')+'">' +
-      '<td class="inv-thumb">'+(p.foto?'<img loading="lazy" src="'+esc(p.foto)+'" alt="">':'<span class="muted">—</span>')+'</td>' +
       '<td>'+esc(p.codigo||'—')+(revision?' <span class="badge-revision">REVISAR</span>':'')+'</td>' +
-      '<td>'+esc(p.nombre)+'</td><td>'+esc(p.categoria)+(p.subcategoria?' <span class="muted">/'+esc(p.subcategoria)+'</span>':'')+'</td>' +
+      '<td style="font-weight:600;">'+esc(p.nombre)+'</td><td>'+esc(p.categoria)+(p.subcategoria?' <span class="muted">/'+esc(p.subcategoria)+'</span>':'')+'</td>' +
       '<td>'+fmtMoney(costo)+' '+mon+'</td><td>'+fmtMoney(precio)+' '+mon+'</td><td>'+margen+'</td>' +
       '<td class="'+alerta+'">'+st+'</td><td class="col-almacen">'+almacenTxt+'</td><td>'+(min||'—')+'</td>' +
       '<td style="white-space:nowrap;">' +
@@ -834,9 +842,10 @@ function showMovForm(tipo){
     '<div><label>Tipo de movimiento *</label><select id="mTipoMov" onchange="movTipoCambio()">' +
     '<option value="entrada">Entrada (compra / mercancía que llega)</option>' +
     '<option value="salida">Salida (merma / material que se usa)</option>' +
-    '<option value="ajuste">Ajuste (fijar la cantidad exacta)</option></select></div>' +
+    '<option value="ajuste">Ajuste (fijar la cantidad exacta)</option>' +
+    '<option value="traspaso">Traspaso (mover a otro almacén)</option></select></div>' +
     '<div><label>Fecha</label><input type="date" id="mFecha" value="'+hoy+'" max="'+hoy+'"></div>' +
-    '<div><label>Almacén *</label><select id="mAlmacen">'+biz.almacenes.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('')+'</select></div>' +
+    '<div><label id="mAlmacenLbl">Almacén *</label><select id="mAlmacen" onchange="movAlmacenCambio()">'+biz.almacenes.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('')+'</select></div>' +
     '</div>' +
     '<div class="row" id="mVars"></div>' +
     '<label>Agregar producto (del inventario)</label>' +
@@ -855,8 +864,9 @@ function showMovForm(tipo){
    segun el tipo elegido. Asi un solo formulario sirve para entrada, salida y ajuste. */
 function movTipoCambio(){
   const t = $('mTipoMov').value;
-  $('mTitulo').textContent = t==='entrada' ? 'Entrada de material' : t==='salida' ? 'Salida de material' : 'Ajuste de existencia';
-  $('mApplyBtn').textContent = 'Aplicar ' + t;
+  $('mTitulo').textContent = t==='entrada' ? 'Entrada de material' : t==='salida' ? 'Salida de material' : t==='traspaso' ? 'Traspaso entre almacenes' : 'Ajuste de existencia';
+  $('mApplyBtn').textContent = t==='traspaso' ? 'Aplicar traspaso' : 'Aplicar ' + t;
+  const lbl = $('mAlmacenLbl'); if (lbl) lbl.textContent = t==='traspaso' ? 'De (almacén origen) *' : 'Almacén *';
   const vars = $('mVars');
   if (t==='entrada') vars.innerHTML =
     '<div><label>Proveedor</label><select id="mProv"><option value="">— Ninguno —</option></select></div>' +
@@ -865,10 +875,31 @@ function movTipoCambio(){
   else if (t==='salida') vars.innerHTML =
     '<div><label>Proyecto / obra</label><select id="mProy"><option value="">— Ninguna (uso general) —</option></select></div>' +
     '<div><label>Motivo / referencia</label><input id="mRef" placeholder="Ej. Merma, uso en obra..."></div>';
+  else if (t==='traspaso') {
+    // Traspaso integrado (2026-11-30): mismo endpoint atomico 'traspaso' con
+    // folio TRA-; el almacen principal pasa a ser el ORIGEN y aqui se elige
+    // el DESTINO. Reemplaza al formulario/boton independiente.
+    vars.innerHTML =
+      '<div><label>A (almacén destino) *</label><select id="mDestino">'+biz.almacenes.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('')+'</select></div>' +
+      '<div><label>&nbsp;</label><p class="muted" style="margin:0.3rem 0 0;font-size:0.78rem;">Saca el material del origen y lo entra al destino en <b>una sola operación</b> (todo o nada, folio TRA-). El costo no cambia.</p></div>';
+    movDestinoAuto();
+  }
   else vars.innerHTML =
     '<div><label>En el ajuste</label><p class="muted" style="margin:0.3rem 0 0;font-size:0.78rem;">La cantidad de cada producto será la existencia <b>exacta</b> que quede registrada (no se suma ni se resta). Úsalo para corregir diferencias tras un conteo físico.</p></div>';
   movPoblarVars();
   renderMovItems();
+}
+/* Destino siempre distinto del origen (si coincide, salta al primer almacen distinto). */
+function movDestinoAuto(){
+  if (!$('mDestino') || !$('mAlmacen')) return;
+  if (String($('mDestino').value)===String($('mAlmacen').value)) {
+    const dist = biz.almacenes.filter(a=>String(a.id)!==String($('mAlmacen').value))[0];
+    if (dist) $('mDestino').value = dist.id;
+  }
+}
+/* Cambio de almacen: en traspaso el disponible depende del origen elegido. */
+function movAlmacenCambio(){
+  if ($('mTipoMov') && $('mTipoMov').value==='traspaso') { movDestinoAuto(); renderMovItems(); }
 }
 function movPoblarVars(){
   if (typeof provCache!=='undefined' && provCache.length && $('mProv')) $('mProv').innerHTML = '<option value="">— Ninguno —</option>'+provCache.filter(p=>String(p.activo)!=='no').map(p=>'<option value="'+esc(p.nombre)+'">'+esc(p.nombre)+'</option>').join('');
@@ -879,10 +910,14 @@ function searchMovProducts(){
   const q = $('mSearch').value.trim().toLowerCase();
   const box = $('mSearchResults');
   if (q.length < 2) { box.innerHTML=''; return; }
-  const matches = biz.productos.filter(p => p.estado!=='inactivo' && ((p.nombre||'')+' '+(p.codigo||'')+' '+(p.categoria||'')).toLowerCase().includes(q)).slice(0,8);
+  const esTraspaso = $('mTipoMov') && $('mTipoMov').value==='traspaso';
+  const ori = $('mAlmacen') ? $('mAlmacen').value : '';
+  // En traspaso solo aparecen productos CON existencia en el origen.
+  const matches = biz.productos.filter(p => p.estado!=='inactivo' && (!esTraspaso || stockEn(p.id, ori) > 0) &&
+    ((p.nombre||'')+' '+(p.codigo||'')+' '+(p.categoria||'')).toLowerCase().includes(q)).slice(0,8);
   box.innerHTML = '<div class="sr-list">' + (matches.length
-    ? matches.map(p=>'<div class="sr-item" onclick="movAddProduct(\''+p.id+'\')"><span>'+esc(p.codigo||'')+' · '+esc(p.nombre)+'</span><span class="gold">stock: '+stockTotal(p.id)+'</span></div>').join('')
-    : '<div class="sr-item muted">Sin resultados</div>') + '</div>';
+    ? matches.map(p=>'<div class="sr-item" onclick="movAddProduct(\''+p.id+'\')"><span>'+esc(p.codigo||'')+' · '+esc(p.nombre)+'</span><span class="gold">'+(esTraspaso?('en origen: '+stockEn(p.id, ori)):('stock: '+stockTotal(p.id)))+'</span></div>').join('')
+    : '<div class="sr-item muted">'+(esTraspaso?'Sin existencia en el almacén origen':'Sin resultados')+'</div>') + '</div>';
 }
 function movAddProduct(pid){
   const p = biz.productos.filter(x=>String(x.id)===String(pid))[0];
@@ -897,15 +932,26 @@ function renderMovItems(){
   if (!box) return;
   const conCosto = movEsEntrada();
   const ajuste = $('mTipoMov') && $('mTipoMov').value==='ajuste';
+  const esTraspaso = $('mTipoMov') && $('mTipoMov').value==='traspaso';
+  const ori = $('mAlmacen') ? $('mAlmacen').value : '';
   box.innerHTML = (movItems.length ? '<div class="item-row" style="opacity:.65;"><input value="Producto" disabled>' +
     '<input type="text" value="'+(ajuste?'Cantidad exacta':'Cantidad')+'" disabled>' +
     (conCosto?'<input type="text" value="Costo unit." disabled>':'') +
+    (esTraspaso?'<input type="text" value="Disp. en origen" disabled>':'') +
     '<input type="text" value="" disabled></div>' : '<p class="muted" style="font-size:0.75rem;">Sin productos todavía. Búscalos arriba para agregarlos.</p>') +
-    movItems.map((it,i)=>'<div class="item-row">' +
+    movItems.map((it,i)=>{
+      const disp = esTraspaso ? stockEn(it.producto_id, ori) : 0;
+      const mal = esTraspaso && (Number(it.cantidad)||0) > disp;
+      // Re-render completo SOLO en traspaso (refresca el 'disp. en origen');
+      // en los demas tipos solo totales: un rebuild aqui rompe la captura
+      // encadenada de inputs (el blur de uno reconstruye los demas).
+      return '<div class="item-row">' +
       '<input value="'+esc(it.codigo?it.codigo+' · ':'')+esc(it.nombre)+'" disabled>' +
-      '<input type="number" min="0.01" step="0.01" value="'+it.cantidad+'" onchange="movItems['+i+'].cantidad=parseFloat(this.value)||1; renderMovTotals()">' +
+      '<input type="number" min="0.01" step="0.01" value="'+it.cantidad+'" style="'+(mal?'border-color:#c0392b;':'')+'" onchange="movItems['+i+'].cantidad=parseFloat(this.value)||1; '+(esTraspaso?'renderMovItems()':'renderMovTotals()')+'">' +
       (conCosto?'<input type="number" min="0" step="0.01" value="'+it.costo_unit+'" onchange="movItems['+i+'].costo_unit=parseFloat(this.value)||0; renderMovTotals()">':'') +
-      '<button class="del" onclick="movItems.splice('+i+',1); renderMovItems()">✕</button></div>').join('');
+      (esTraspaso?'<input type="text" value="'+disp+(mal?' ⚠️ insuficiente':'')+'" disabled>':'') +
+      '<button class="del" onclick="movItems.splice('+i+',1); renderMovItems()">✕</button></div>';
+    }).join('');
   renderMovTotals();
 }
 function renderMovTotals(){
@@ -920,6 +966,24 @@ function saveMovLote(){
   const tipo = $('mTipoMov').value;
   if (!$('mAlmacen').value) { notice('Selecciona un almacén.', false); return; }
   if (!movItems.length) { notice('Agrega al menos un producto.', false); return; }
+  if (tipo==='traspaso') {
+    const ori = $('mAlmacen').value, dest = $('mDestino') ? $('mDestino').value : '';
+    if (!dest) { notice('Selecciona el almacén destino.', false); return; }
+    if (String(ori)===String(dest)) { notice('El almacén origen y el destino deben ser distintos.', false); return; }
+    for (const it of movItems) {
+      const disp = stockEn(it.producto_id, ori);
+      if (!((Number(it.cantidad)||0) > 0)) { notice('Cantidad inválida en '+it.nombre+'.', false); return; }
+      if (Number(it.cantidad) > disp) { notice('No hay suficiente "'+it.nombre+'" en el origen (hay '+disp+').', false); return; }
+    }
+    const nombres = {}; biz.almacenes.forEach(a=>{ nombres[a.id]=a.nombre; });
+    apiPost({tipo:'traspaso', almacen_origen_id:ori, almacen_destino_id:dest,
+      fecha:$('mFecha').value, notas:$('mNotas').value.trim(),
+      items: movItems.map(it=>({producto_id:it.producto_id, cantidad:it.cantidad}))}).then(d=>{
+      notice(d&&d.ok?('🔀 Traspaso '+d.folio+' aplicado ('+movItems.length+' producto(s)): '+(nombres[ori]||'')+' → '+(nombres[dest]||'')):errMsg(d), !!(d&&d.ok));
+      if(d&&d.ok){ avisoAlertasStock(d); closeBizForms(); loadBiz(); }
+    });
+    return;
+  }
   const items = movItems.map(it=>({producto_id:it.producto_id, cantidad:it.cantidad,
     costo_unit: tipo==='entrada' ? (it.costo_unit||0) : ''}));
   apiPost({tipo:'movimiento', tipo_mov:tipo, almacen_id:$('mAlmacen').value, fecha:$('mFecha').value,
@@ -932,100 +996,15 @@ function saveMovLote(){
   });
 }
 
-/* ---------- Traspaso entre almacenes (multi-producto, atómico) ----------
-   Un solo POST al endpoint 'traspaso': el backend mueve todo bajo un lock
-   (todo-o-nada, con compensación ante error) y folio TRA-AAAA-NNNN trazable
-   (doc_tipo TRASPASO en cada par salida+entrada). El costo NO cambia. */
-let traItems = [];
+/* ---------- Traspaso entre almacenes (integrado, 2026-11-30) ----------
+   El traspaso ahora es un TIPO del formulario unificado de Movimiento de
+   material (#mTipoMov = 'traspaso'): mismo buscador/items con disponible en
+   origen y UN solo POST al endpoint atomico 'traspaso' (folio TRA-AAAA-NNNN,
+   doc_tipo TRASPASO en cada par salida+entrada; el costo NO cambia).
+   Este wrapper se conserva para llamadas programaticas (p.ej. pre-origen). */
 function showTraspasoForm(preOrigen){
   if (biz.almacenes.length < 2) { notice('Necesitas al menos dos almacenes. Crea uno con "＋ Almacén".', false); return; }
-  traItems = [];
-  const hoy = fHoyLocal();
-  const opts = biz.almacenes.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('');
-  $('bizForms').innerHTML = '<div class="card-box">' +
-    '<div class="toolbar" style="margin-bottom:0.5rem;"><strong>⇄ Traspaso entre almacenes</strong>' +
-    '<span class="muted">Saca material de un almacén y entra al otro en una sola operación (todo o nada)</span></div>' +
-    '<div class="row">' +
-    '<div><label>De (almacén origen) *</label><select id="tOrigen" onchange="traAlmacenCambio()">'+opts+'</select></div>' +
-    '<div><label>A (almacén destino) *</label><select id="tDestino">'+opts+'</select></div>' +
-    '<div><label>Fecha</label><input type="date" id="tFecha" value="'+hoy+'" max="'+hoy+'"></div>' +
-    '</div>' +
-    '<label>Agregar producto (solo los que tienen existencia en el origen)</label>' +
-    '<div class="search-results"><input id="tSearch" placeholder="Escribe el nombre o código del producto..." autocomplete="off" oninput="searchTraProducts()"><div id="tSearchResults"></div></div>' +
-    '<div class="items" id="tItems"></div>' +
-    '<div class="total-line"><span class="muted" id="tTotalTxt">Piezas: 0</span></div>' +
-    '<label>Notas</label><input id="tNotas" placeholder="Observaciones...">' +
-    '<div class="toolbar" style="margin-top:1rem;">' +
-    '<button class="btn btn-solid btn-sm" onclick="saveTraspaso()">Aplicar traspaso</button> ' +
-    '<button class="btn btn-sm" onclick="closeBizForms()">Cancelar</button></div></div>';
-  if (preOrigen) $('tOrigen').value = preOrigen;
-  traAlmacenCambio();
-  setTimeout(()=>{ const el=$('bizForms'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 100);
-}
-/* Si el destino coincide con el origen, lo mueve al primer almacén distinto;
-   además re-pinta las filas (el disponible depende del origen elegido). */
-function traAlmacenCambio(){
-  if ($('tDestino').value === $('tOrigen').value) {
-    const dist = biz.almacenes.filter(a=>String(a.id)!==String($('tOrigen').value))[0];
-    if (dist) $('tDestino').value = dist.id;
-  }
-  renderTraItems();
-}
-function searchTraProducts(){
-  const q = $('tSearch').value.trim().toLowerCase();
-  const box = $('tSearchResults');
-  if (q.length < 2) { box.innerHTML=''; return; }
-  const ori = $('tOrigen').value;
-  const matches = biz.productos.filter(p => p.estado!=='inactivo' && stockEn(p.id, ori) > 0 &&
-    ((p.nombre||'')+' '+(p.codigo||'')+' '+(p.categoria||'')).toLowerCase().includes(q)).slice(0,8);
-  box.innerHTML = '<div class="sr-list">' + (matches.length
-    ? matches.map(p=>'<div class="sr-item" onclick="traAddProduct(\''+p.id+'\')"><span>'+esc(p.codigo||'')+' · '+esc(p.nombre)+'</span><span class="gold">en origen: '+stockEn(p.id, ori)+'</span></div>').join('')
-    : '<div class="sr-item muted">Sin existencia en el almacén origen</div>') + '</div>';
-}
-function traAddProduct(pid){
-  const p = biz.productos.filter(x=>String(x.id)===String(pid))[0];
-  if (!p) return;
-  if (traItems.some(it=>String(it.producto_id)===String(pid))) { notice('Ese producto ya está en la lista.', false); return; }
-  traItems.push({producto_id:p.id, codigo:p.codigo||'', nombre:p.nombre, cantidad:1});
-  $('tSearch').value=''; $('tSearchResults').innerHTML='';
-  renderTraItems();
-}
-function renderTraItems(){
-  const box = $('tItems');
-  if (!box) return;
-  const ori = $('tOrigen') ? $('tOrigen').value : '';
-  box.innerHTML = (traItems.length ? '<div class="item-row" style="opacity:.65;"><input value="Producto" disabled>' +
-    '<input type="text" value="Cantidad" disabled>' +
-    '<input type="text" value="Disp. en origen" disabled>' +
-    '<input type="text" value="" disabled></div>' : '<p class="muted" style="font-size:0.75rem;">Sin productos todavía. Búscalos arriba para agregarlos.</p>') +
-    traItems.map((it,i)=>{
-      const disp = stockEn(it.producto_id, ori);
-      const mal = (Number(it.cantidad)||0) > disp;
-      return '<div class="item-row">' +
-      '<input value="'+esc(it.codigo?it.codigo+' · ':'')+esc(it.nombre)+'" disabled>' +
-      '<input type="number" min="0.01" step="0.01" value="'+it.cantidad+'" style="'+(mal?'border-color:#c0392b;':'')+'" onchange="traItems['+i+'].cantidad=parseFloat(this.value)||1; renderTraItems()">' +
-      '<input type="text" value="'+disp+(mal?' ⚠️ insuficiente':'')+'" disabled>' +
-      '<button class="del" onclick="traItems.splice('+i+',1); renderTraItems()">✕</button></div>';
-    }).join('');
-  const n = traItems.reduce((s,it)=>s+(Number(it.cantidad)||0),0);
-  const el = $('tTotalTxt'); if (el) el.textContent = 'Piezas: '+n;
-}
-function saveTraspaso(){
-  const ori = $('tOrigen').value, dest = $('tDestino').value;
-  if (!ori || !dest) { notice('Selecciona almacén origen y destino.', false); return; }
-  if (String(ori)===String(dest)) { notice('El almacén origen y el destino deben ser distintos.', false); return; }
-  if (!traItems.length) { notice('Agrega al menos un producto.', false); return; }
-  for (const it of traItems) {
-    const disp = stockEn(it.producto_id, ori);
-    if (!((Number(it.cantidad)||0) > 0)) { notice('Cantidad inválida en '+it.nombre+'.', false); return; }
-    if (Number(it.cantidad) > disp) { notice('No hay suficiente "'+it.nombre+'" en el origen (hay '+disp+').', false); return; }
-  }
-  const nombres = {}; biz.almacenes.forEach(a=>{ nombres[a.id]=a.nombre; });
-  apiPost({tipo:'traspaso', almacen_origen_id:ori, almacen_destino_id:dest,
-    fecha:$('tFecha').value, notas:$('tNotas').value.trim(),
-    items: traItems.map(it=>({producto_id:it.producto_id, cantidad:it.cantidad}))}).then(d=>{
-    notice(d&&d.ok?('🔀 Traspaso '+d.folio+' aplicado ('+traItems.length+' producto(s)): '+(nombres[ori]||'')+' → '+(nombres[dest]||'')):errMsg(d), !!(d&&d.ok));
-    if(d&&d.ok){ avisoAlertasStock(d); closeBizForms(); loadBiz(); }
-  });
+  showMovForm('traspaso');
+  if (preOrigen && $('mAlmacen')) { $('mAlmacen').value = preOrigen; movAlmacenCambio(); }
 }
 

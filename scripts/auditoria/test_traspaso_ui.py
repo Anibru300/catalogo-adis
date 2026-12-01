@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Pruebas UI — Traspaso entre almacenes (2026-11-25).
+Pruebas UI — Inventario: traspaso integrado + filtros de existencia (2026-11-30).
 
 Abre public/admin.html con Playwright y un BACKEND SIMULADO (page.route) que
 replica el endpoint 'traspaso' (todo-o-nada, folio TRA-, par salida+entrada):
-  1. Boton "⇄ Traspaso" abre el formulario multi-producto
-  2. Buscador solo muestra productos con existencia en el ORIGEN
-  3. Validaciones cliente: origen=destino, cantidad > disponible
-  4. Traspaso de 2 productos: UN solo POST con payload correcto + notice folio
-  5. Traslado rapido por chip (.wh-chip) usa el endpoint 'traspaso' (1 POST)
-  6. Historial: doc_tipo TRASPASO se muestra como "🔀 TRA-..."
+
+  A. Filtros nuevos de la tabla de inventario:
+     1. Filtro "Solo con existencia" / "Sin existencia" (total o por almacen)
+     2. La tabla YA NO tiene columna de miniatura (td.inv-thumb)
+  B. Traspaso INTEGRADO en "Movimiento de material" (tipo = traspaso):
+     3. El boton independiente "⇄ Traspaso" ya NO existe en el toolbar
+     4. Tipo traspaso: almacen pasa a ser ORIGEN + aparece DESTINO (auto-distinto)
+     5. Buscador solo muestra productos con existencia en el ORIGEN
+     6. Validaciones cliente: cantidad > disponible bloquea sin POST
+     7. Traspaso de 2 productos: UN solo POST con payload correcto + notice folio
+     8. Historial: doc_tipo TRASPASO se muestra como "🔀 TRA-..."
+     9. Traslado rapido por chip (.wh-chip) sigue usando el endpoint (1 POST)
+    10. Cambiar origen reubica el destino (nunca iguales)
 Sin escrituras reales: todo interceptado.
 
 Uso: python test_traspaso_ui.py
@@ -143,70 +150,103 @@ with sync_playwright() as p:
     page.evaluate('''() => showTab('inventory')''')
     page.wait_for_timeout(600)
 
-    # 1. boton abre formulario
-    btn = page.locator('button:has-text("⇄ Traspaso")')
-    reg('boton "⇄ Traspaso" visible en toolbar de Inventario', btn.count() == 1)
-    btn.click()
-    page.wait_for_selector('#tOrigen', timeout=5000)
-    reg('formulario abierto (origen/destino/fecha)', page.locator('#tDestino').count() == 1 and page.locator('#tFecha').count() == 1)
-    reg('fecha default hoy con max=hoy', page.locator('#tFecha').get_attribute('value') == HOY and page.locator('#tFecha').get_attribute('max') == HOY)
-    reg('destino auto-distinto del origen', page.locator('#tOrigen').input_value() != page.locator('#tDestino').input_value())
-
-    # 2. buscador solo muestra productos con stock en origen
-    page.fill('#tSearch', 'viga')
+    # ---- A. Filtros nuevos de inventario ------------------------------------
+    reg('A1: filtro de existencia existe (#invFExist)', page.locator('#invFExist').count() == 1)
+    reg('A2: tabla SIN columna de miniatura', page.locator('#invTable td.inv-thumb').count() == 0
+        and page.locator('.inv-table-wrap th').first.inner_text().lower() == 'código')  # th se renderiza en mayusculas (CSS)
+    filas_todas = page.locator('#invTable tr').count()
+    page.select_option('#invFExist', 'con')
     page.wait_for_timeout(300)
-    reg('buscador: producto SIN stock en origen no aparece', 'Sin existencia' in page.locator('#tSearchResults').inner_text())
-    page.fill('#tSearch', 'lambrín')
-    page.wait_for_selector('#tSearchResults .sr-item[onclick]', timeout=5000)
-    reg('buscador: muestra existencia en origen', 'en origen: 14' in page.locator('#tSearchResults').inner_text())
+    txt = page.locator('#invTable').inner_text()
+    reg('A3: "Solo con existencia" oculta el producto sin stock (total)',
+        'Viga PVC Nogal' not in txt and 'Lambrín Río' in txt, '%d filas' % page.locator('#invTable tr').count())
+    page.select_option('#invFExist', 'sin')
+    page.wait_for_timeout(300)
+    txt = page.locator('#invTable').inner_text()
+    reg('A4: "Sin existencia" muestra solo el producto sin stock',
+        'Viga PVC Nogal' in txt and 'Lambrín Río' not in txt)
+    page.select_option('#invAlmacen', 'A2')  # Decosonora: solo P1 tiene 2
+    page.select_option('#invFExist', 'con')
+    page.wait_for_timeout(300)
+    txt = page.locator('#invTable').inner_text()
+    reg('A5: filtro por almacen: con existencia en Decosonora = solo Río',
+        'Lambrín Río' in txt and 'Lambrín Brasilia' not in txt)
+    page.select_option('#invAlmacen', '')
+    page.select_option('#invFExist', '')
+    page.wait_for_timeout(300)
+    reg('A6: sin filtros vuelven todos los productos', page.locator('#invTable tr').count() == filas_todas)
 
-    # 3. agregar 2 productos y capturar cantidades
-    page.click('#tSearchResults .sr-item[onclick] >> nth=0')
-    page.fill('#tSearch', 'brasilia')
-    page.wait_for_selector('#tSearchResults .sr-item[onclick]', timeout=5000)
-    page.click('#tSearchResults .sr-item[onclick] >> nth=0')
+    # ---- B. Traspaso integrado en Movimiento de material ---------------------
+    reg('B1: el boton "⇄ Traspaso" ya NO existe en el toolbar',
+        page.locator('button:has-text("⇄ Traspaso")').count() == 0)
+    page.evaluate('''() => { const g = document.querySelector('.tab[data-tab="inventory"]').closest('details.mgroup'); if (g) g.open = true; }''')
+    page.click('.tab:has-text("Movimiento de material")')
+    page.wait_for_selector('#mTipoMov', timeout=5000)
+    opciones = page.locator('#mTipoMov option').all_inner_texts()
+    reg('B2: el tipo de movimiento incluye "Traspaso"', any('Traspaso' in o for o in opciones), str(opciones)[:120])
+    page.select_option('#mTipoMov', 'traspaso')
+    page.wait_for_timeout(300)
+    reg('B3: almacen pasa a ser ORIGEN + aparece DESTINO',
+        'origen' in page.locator('#mAlmacenLbl').inner_text().lower() and page.locator('#mDestino').count() == 1)
+    reg('B4: fecha default hoy con max=hoy', page.locator('#mFecha').get_attribute('value') == HOY
+        and page.locator('#mFecha').get_attribute('max') == HOY)
+    reg('B5: destino auto-distinto del origen', page.locator('#mAlmacen').input_value() != page.locator('#mDestino').input_value())
+
+    # buscador solo muestra productos con stock en origen
+    page.fill('#mSearch', 'viga')
+    page.wait_for_timeout(300)
+    reg('B6: buscador: producto SIN stock en origen no aparece', 'Sin existencia' in page.locator('#mSearchResults').inner_text())
+    page.fill('#mSearch', 'lambrín')
+    page.wait_for_selector('#mSearchResults .sr-item[onclick]', timeout=5000)
+    reg('B7: buscador: muestra existencia en origen', 'en origen: 14' in page.locator('#mSearchResults').inner_text())
+
+    # agregar 2 productos y capturar cantidades
+    page.click('#mSearchResults .sr-item[onclick] >> nth=0')
+    page.fill('#mSearch', 'brasilia')
+    page.wait_for_selector('#mSearchResults .sr-item[onclick]', timeout=5000)
+    page.click('#mSearchResults .sr-item[onclick] >> nth=0')
     page.wait_for_timeout(200)
-    cants = page.locator('#tItems .item-row input[type=number]')
-    reg('2 productos agregados', cants.count() == 2, '%d filas' % cants.count())
+    cants = page.locator('#mItems .item-row input[type=number]')
+    reg('B8: 2 productos agregados', cants.count() == 2, '%d filas' % cants.count())
     cants.nth(0).fill('4'); cants.nth(0).press('Tab')
     cants.nth(1).fill('2'); cants.nth(1).press('Tab')
     page.wait_for_timeout(200)
-    reg('total de piezas calculado', 'Piezas: 6' in page.locator('#tTotalTxt').inner_text())
+    reg('B9: total de piezas calculado', 'Piezas: 6' in page.locator('#mTotalTxt').inner_text())
 
-    # 4. validacion cliente: cantidad > disponible
+    # validacion cliente: cantidad > disponible
     cants.nth(0).fill('99'); cants.nth(0).press('Tab')
     page.wait_for_timeout(200)
-    disp_val = page.locator('#tItems .item-row').nth(1).locator('input').nth(2).input_value()  # nth(0)=fila encabezado
-    reg('avisa "insuficiente" si cantidad > disponible', 'insuficiente' in disp_val, disp_val)
+    disp_val = page.locator('#mItems .item-row').nth(1).locator('input').nth(2).input_value()  # nth(0)=fila encabezado
+    reg('B10: avisa "insuficiente" si cantidad > disponible', 'insuficiente' in disp_val, disp_val)
     page.click('button:has-text("Aplicar traspaso")')
     page.wait_for_timeout(300)
-    reg('guardar bloqueado con notice (sin POST)', len(capturas) == 0 and 'suficiente' in page.locator('#notice').inner_text(),
+    reg('B11: guardar bloqueado con notice (sin POST)', len(capturas) == 0 and 'suficiente' in page.locator('#notice').inner_text(),
         page.locator('#notice').inner_text()[:80])
-    page.locator('#tItems .item-row input[type=number]').nth(0).fill('4')
-    page.locator('#tItems .item-row input[type=number]').nth(0).press('Tab')
+    page.locator('#mItems .item-row input[type=number]').nth(0).fill('4')
+    page.locator('#mItems .item-row input[type=number]').nth(0).press('Tab')
     page.wait_for_timeout(200)
 
-    # 5. traspaso correcto: UN solo POST con payload correcto
-    page.fill('#tNotas', 'Prueba UI traspaso')
+    # traspaso correcto: UN solo POST con payload correcto
+    page.fill('#mNotas', 'Prueba UI traspaso')
     page.click('button:has-text("Aplicar traspaso")')
     page.wait_for_timeout(1200)
-    reg('exactamente 1 POST al backend', len(capturas) == 1, '%d posts' % len(capturas))
+    reg('B12: exactamente 1 POST al backend', len(capturas) == 1, '%d posts' % len(capturas))
     pay = capturas[-1] if capturas else {}
-    reg('payload: tipo traspaso + almacenes + fecha + notas',
+    reg('B13: payload: tipo traspaso + almacenes + fecha + notas',
         pay.get('tipo') == 'traspaso' and pay.get('almacen_origen_id') == 'A1' and pay.get('almacen_destino_id') == 'A2'
         and pay.get('fecha') == HOY and pay.get('notas') == 'Prueba UI traspaso', str(pay)[:140])
-    reg('payload: 2 items sin costo (el backend lo toma del producto)',
+    reg('B14: payload: 2 items sin costo (el backend lo toma del producto)',
         len(pay.get('items') or []) == 2 and all('costo_unit' not in i for i in pay['items'])
         and [i.get('cantidad') for i in pay['items']] == [4.0, 2.0], str(pay.get('items'))[:120])
-    reg('notice con folio TRA- y ruta', 'TRA-2026-0001' in page.locator('#notice').inner_text()
+    reg('B15: notice con folio TRA- y ruta', 'TRA-2026-0001' in page.locator('#notice').inner_text()
         and 'Nogales → Decosonora' in page.locator('#notice').inner_text(), page.locator('#notice').inner_text()[:100])
 
-    # 6. historial: doc TRASPASO con emoji 🔀
+    # historial: doc TRASPASO con emoji
     page.wait_for_timeout(600)
     movtxt = page.locator('#movTable').inner_text()
-    reg('historial muestra "🔀 TRA-2026-0001" (4 filas del traspaso)', '🔀 TRA-2026-0001' in movtxt and movtxt.count('TRA-2026-0001') >= 4)
+    reg('B16: historial muestra "🔀 TRA-2026-0001" (4 filas del traspaso)', '🔀 TRA-2026-0001' in movtxt and movtxt.count('TRA-2026-0001') >= 4)
 
-    # 7. traslado rapido por chip usa el endpoint traspaso
+    # traslado rapido por chip usa el endpoint traspaso
     capturas.clear()
     page.wait_for_selector('#invTable .wh-chip', timeout=5000)
     page.locator('#invTable .wh-chip').first.click()
@@ -214,23 +254,26 @@ with sync_playwright() as p:
     page.fill('#tCant', '3')
     page.click('button:has-text("Aplicar traslado")')
     page.wait_for_timeout(1200)
-    reg('chip: 1 solo POST (antes eran 2)', len(capturas) == 1, '%d posts' % len(capturas))
+    reg('B17: chip: 1 solo POST', len(capturas) == 1, '%d posts' % len(capturas))
     pay = capturas[-1] if capturas else {}
-    reg('chip: payload tipo traspaso 1 item', pay.get('tipo') == 'traspaso' and len(pay.get('items') or []) == 1
+    reg('B18: chip: payload tipo traspaso 1 item', pay.get('tipo') == 'traspaso' and len(pay.get('items') or []) == 1
         and pay['items'][0].get('cantidad') == 3.0, str(pay)[:120])
-    reg('chip: notice con folio TRA-', 'TRA-2026-0002' in page.locator('#notice').inner_text(), page.locator('#notice').inner_text()[:100])
+    reg('B19: chip: notice con folio TRA-', 'TRA-2026-0002' in page.locator('#notice').inner_text(), page.locator('#notice').inner_text()[:100])
 
-    # 8. origen = destino bloqueado en cliente
-    page.click('button:has-text("⇄ Traspaso")')
-    page.wait_for_selector('#tOrigen', timeout=5000)
-    page.select_option('#tDestino', 'A1')
-    page.select_option('#tOrigen', 'A1')  # dispara traAlmacenCambio: destino se mueve solo
+    # origen = destino: cambiar origen reubica destino
+    page.evaluate('''() => { const g = document.querySelector('.tab[data-tab="inventory"]').closest('details.mgroup'); if (g) g.open = true; }''')
+    page.click('.tab:has-text("Movimiento de material")')
+    page.wait_for_selector('#mTipoMov', timeout=5000)
+    page.select_option('#mTipoMov', 'traspaso')
     page.wait_for_timeout(200)
-    reg('cambiar origen reubica destino (nunca iguales)', page.locator('#tDestino').input_value() != 'A1')
+    page.select_option('#mAlmacen', 'A2')  # destino estaba en A2: debe reubicarse
+    page.wait_for_timeout(200)
+    reg('B20: cambiar origen reubica destino (nunca iguales)', page.locator('#mDestino').input_value() != 'A2')
 
-    reg('sin errores JS en toda la suite', len(errores) == 0, errores[:2])
+    reg('Z: sin errores JS en toda la suite', len(errores) == 0, errores[:2])
     browser.close()
 
 total = len(resultados); fallos = [r for r in resultados if not r[1]]
-print('\n== RESUMEN TRASPASO UI: %d/%d exitosas ==' % (total - len(fallos), total))
+print('\n== RESUMEN TRASPASO+FILTROS UI: %d/%d exitosas ==' % (total - len(fallos), total))
+for nombre, ok, det in fallos: print('  FALLA:', nombre, '—', det)
 sys.exit(1 if fallos else 0)
