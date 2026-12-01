@@ -1878,27 +1878,33 @@ function doPostInterno(data) {
     var ventaId = nuevoId();
     var aplicados = [];
     try {
-      var total = 0, costoTotal = 0, nombres = [];
+      var tc = Number(data.tipo_cambio) || Number(cfg('tipo_cambio', '18.5')) || 1;
+      var monedaV = validarMoneda(data.moneda || cfg('moneda_base', 'MXN'));
+      // FIX 2026-11-26 (venta USD): el COSTO de cada partida esta expresado en
+      // la moneda DEL PRODUCTO (p.moneda), no en la de la venta. Antes se
+      // convertia el costo total con monedaV y una venta en USD inflaba el
+      // costo x tipo_cambio (utilidad negativa falsa: VEN-2026-0002 reporto
+      // -18,685 cuando la real era +2,315). Se convierte por partida con la
+      // moneda del producto; el total de la venta si va con monedaV.
+      var total = 0, costoBase = 0, nombres = [];
       items.forEach(function (it) {
         var p = mapaProd[String(it.producto_id)];
         var precio = Number(it.precio);
         if (!isFinite(precio) || precio < 0) precio = Number(p.precio) || 0;
         var costo = Number(p.costo) || 0;
+        var monedaP = validarMoneda(p.moneda); // moneda del COSTO del producto
         var cant = Number(it.cantidad);
         total += precio * cant;
-        costoTotal += costo * cant;
+        costoBase += aBase(costo * cant, monedaP, tc);
         nombres.push(p.nombre + ' x' + cant);
         aplicarMovimiento({ tipo: 'salida', producto_id: p.id, producto: p.nombre,
           almacen_id: data.almacen_id, almacen: almacenV.nombre, cantidad: cant,
-          costo_unit: costo, moneda: validarMoneda(data.moneda || 'MXN'),
+          costo_unit: costo, moneda: monedaP,
           referencia: 'Venta ' + folioV, notas: data.cliente || '',
           doc_tipo: 'VENTA', doc_id: folioV });
-        aplicados.push({ p: p, cant: cant, costo: costo });
+        aplicados.push({ p: p, cant: cant, costo: costo, moneda: monedaP });
       });
-      var tc = Number(data.tipo_cambio) || Number(cfg('tipo_cambio', '18.5')) || 1;
-      var monedaV = validarMoneda(data.moneda || cfg('moneda_base', 'MXN'));
       var totalBase = aBase(total, monedaV, tc);
-      var costoBase = aBase(costoTotal, monedaV, tc);
       hoja(SHEET_SALES, ENC_VENTAS).appendRow([fechaV, data.cliente || '', almacenV.nombre, nombres.join(' | '),
         total, monedaV, tc, totalBase, costoBase, totalBase - costoBase, data.notas || '',
         ventaId, folioV, USUARIO_ACTUAL, clienteIdV, proyectoIdV, 'PENDIENTE', String(data.almacen_id),
@@ -1916,7 +1922,7 @@ function doPostInterno(data) {
         try {
           aplicarMovimiento({ tipo: 'entrada', producto_id: a.p.id, producto: a.p.nombre,
             almacen_id: data.almacen_id, almacen: almacenV.nombre, cantidad: a.cant,
-            costo_unit: a.costo, moneda: validarMoneda(data.moneda || 'MXN'),
+            costo_unit: a.costo, moneda: a.moneda,
             referencia: 'Reversión ' + folioV, notas: 'Compensación por error al registrar la venta',
             doc_tipo: 'COMPENSACION', doc_id: folioV });
         } catch (eC) {

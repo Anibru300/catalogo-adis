@@ -60,6 +60,17 @@
    venta CANCELADA (excluida de ingresos en P&L fase 6).
 6. Ventas son **histórico protegido**: jamás se borran (no en HOJAS_BORRABLES).
 7. Utilidad calculada con el **costo vigente al momento de la venta**.
+8. **Moneda del costo = moneda DEL PRODUCTO** (`p.moneda`), no la de la venta
+   (fix 2026-11-26): cada partida convierte `costo×cant` a base con la moneda
+   del producto; solo el `total` de la venta se convierte con `monedaV`.
+   El movimiento de salida (y su compensación) etiqueta `costo_unit` con la
+   moneda del producto. Antes de este fix, una venta en USD de producto con
+   costo MXN inflaba el costo ×tipo_cambio (VEN-2026-0002: utilidad −18,685
+   siendo +2,315; datos reparados con `60_DATA/reparar_ventas_usd_2026-11-26.gs`).
+   Caso límite conocido (sin corregir, no reportado): la entrada manual y la
+   entrada por gasto actualizan el "último costo" del producto con el número
+   capturado, sin convertir si la moneda del documento difiere de la del
+   producto — hoy todas las compras son MXN, mismo caso que el producto.
 
 ## API / BACKEND
 
@@ -73,6 +84,9 @@
 
 - Handlers: `apps-script.gs` L1180–1266 (venta), L1519–1590 (cobro/anulación),
   L672–693 (cxc). Errores: `STOCK_INSUFICIENTE`, `VALIDACION`, `NO_ENCONTRADO`.
+- Prueba del fix USD: `scripts/auditoria/test_venta_usd_api.py` (14 checks en
+  vivo: caso real Onix 2×$95 USD costo 600 MXN ⇒ utilidad +2,315, MOV con
+  moneda del producto, regresión MXN, anulación; deja ventas TEST CANCELADAS).
 
 ## FRONTEND (tabs `sales`, `cobros`)
 

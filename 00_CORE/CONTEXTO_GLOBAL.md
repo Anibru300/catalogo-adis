@@ -225,6 +225,10 @@ como `monto_base`/`total_base`.
 6. iOS: inputs a 16px para evitar zoom automático; `@media (hover:none)` contra sticky-hover.
 7. Regenerar siempre con el mismo Python 3.13; no reintroducir venvs rotos.
 8. Si el sitio se ve roto tras checkout en Windows: revisar `desktop.ini` en `.git/refs`.
+9. **Moneda de un monto = moneda de SU fuente, no la del documento**: el costo
+   de un producto se convierte con `p.moneda` (bug venta USD 2026-11-26: se
+   convertía con la moneda de la venta y el costo se infló ×tipo_cambio).
+   Regla: todo `aBase()` debe recibir la moneda de donde SALIÓ el número.
 
 ## 16. Convenciones
 
