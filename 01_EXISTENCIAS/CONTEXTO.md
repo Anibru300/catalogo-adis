@@ -87,7 +87,8 @@
   filtros fecha+tipo, export CSV e imprimir).
 - **Formularios**: `showMovForm(tipo)` unificado entrada/salida (proveedor+factura en
   entrada, proyecto en salida, tabla de items multi-producto, totales); `showAdjustForm`
-  (ajuste simple 1 producto); `showProductForm` (CRUD + descripción/fotos);
+  (ajuste simple 1 producto); `showProductForm` (CRUD + descripción/fotos; el campo
+  Proveedor `pProv` sugiere el directorio vía `list="provList"`, 2026-11-26);
   `showPricesForm` (códigos y precios con margen); `showWarehouseForm`;
   `showConfigForm` (moneda/tipo de cambio — pertenece a 11_SISTEMA, vive aquí por UI).
 - **Funciones clave**: `invMov` L1182, `showMovForm` L2354, `saveMovLote` L2424,

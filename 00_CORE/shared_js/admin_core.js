@@ -106,6 +106,7 @@ function enterApp(u){
   // archivado y su fetch a products.json (inexistente en admin/) daba 404 en
   // cada login.
   loadLeads(); loadQuotes(); loadReviewsAdmin(); loadBiz(); loadClientes(); loadFijos();
+  cargarProvList(); // datalist de proveedores (gasto y producto)
   initProposal();
   $('sFecha').value = new Date().toISOString().slice(0,10);
   $('gFecha').value = fLocal();

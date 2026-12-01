@@ -70,6 +70,9 @@
 - **Funciones clave**: `loadOC` L2446, `renderOC` L2456, `renderProv` L2466,
   `searchOCProducts` L2519, `renderOCItems` L2535, `updateOCTotals` L2554,
   `saveOC` L2559, `cambiarEstadoOC` L2565, `saveRecepcion` L2581, `printOC` L2593.
+- **Datalist global (2026-11-26)**: `loadOC` también llama `pintarProvList()`
+  (definida en 07 gastos.js) para que el `<datalist id="provList">` de los campos
+  Proveedor (gasto y producto) refleje altas/bajas del directorio sin recargar.
 - **Flujo**: OC → estado → recepción → stock actualizado (con `stock_nuevo` por partida).
 
 ## PERMISOS

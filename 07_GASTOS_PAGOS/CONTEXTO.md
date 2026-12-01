@@ -140,7 +140,9 @@ Token admin (rol único). Sin endpoints públicos.
 ## INTEGRACIONES
 
 - Sheets (Gastos, Pagos) · Apps Script · 08 (P&L y flujo de caja) · 02
-  (proveedores, como texto libre hoy).
+  (proveedores: el campo `gProveedor` sigue siendo texto libre pero desde
+  2026-11-26 sugiere el directorio vía `<datalist id="provList">` — lo pueblan
+  `cargarProvList()` al entrar y `pintarProvList()` al cambiar el directorio).
 
 ## QUÉ NO MODIFICAR
 

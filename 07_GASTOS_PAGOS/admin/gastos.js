@@ -235,6 +235,21 @@ function quitarCategoria(el){
   });
 }
 
+/* ----- datalist de proveedores: sugiere los del directorio (Compras >
+   Proveedores) pero el campo sigue aceptando texto libre. Lo usan el campo
+   Proveedor del gasto (gProveedor) y el del formulario de producto (pProv). ----- */
+function cargarProvList(){
+  if (!$('provList')) return;
+  apiGet('proveedores').then(d=>{
+    if (d&&d.ok){ provCache = d.proveedores || []; pintarProvList(); }
+  }).catch(()=>{});
+}
+function pintarProvList(){
+  if (!$('provList')) return;
+  $('provList').innerHTML = (provCache||[]).filter(p=>String(p.activo)!=='no')
+    .map(p=>'<option value="'+esc(p.nombre)+'"></option>').join('');
+}
+
 /* ----- gastos ----- */
 function limpiarFormGasto(){
   $('gMonto').value=''; $('gDesc').value=''; $('gCategoriaOtra').value='';

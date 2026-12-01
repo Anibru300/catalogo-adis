@@ -597,7 +597,7 @@ function showProductForm(id){
     '<div><label>Nombre *</label><input id="pNombre" value="'+esc(p?p.nombre:'')+'"></div>' +
     '<div><label>Categoría</label><input id="pCat" value="'+esc(p?p.categoria:'')+'"></div>' +
     '<div><label>Subcategoría</label><input id="pSubcat" value="'+esc(p?p.subcategoria:'')+'"></div>' +
-    '<div><label>Proveedor</label><input id="pProv" value="'+esc(p?p.proveedor:'')+'"></div>' +
+    '<div><label>Proveedor</label><input id="pProv" list="provList" autocomplete="off" value="'+esc(p?p.proveedor:'')+'"></div>' +
     '<div><label>Costo</label><input type="number" id="pCosto" min="0" step="0.01" value="'+(p?p.costo:'')+'"></div>' +
     '<div><label>Precio venta</label><input type="number" id="pPrecio" min="0" step="0.01" value="'+(p?p.precio:'')+'"></div>' +
     '<div><label>Unidad</label><input id="pUnidad" value="'+esc(p?p.unidad:'pieza')+'"></div>' +

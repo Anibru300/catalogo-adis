@@ -5,7 +5,7 @@ let ocCache = [], provCache = [], ocItems = [];
 
 function loadOC(){
   if (!biz.productos.length) loadBiz(); // almacenes/productos los reutiliza loadBiz
-  apiGet('proveedores').then(d=>{ if(d&&d.ok){ provCache=d.proveedores||[]; renderProv(); } });
+  apiGet('proveedores').then(d=>{ if(d&&d.ok){ provCache=d.proveedores||[]; renderProv(); pintarProvList(); } });
   apiGet('oc').then(d=>{ if(d&&d.ok){ ocCache=d.oc||[]; renderOC(); } });
 }
 

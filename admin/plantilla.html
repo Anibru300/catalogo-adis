@@ -570,7 +570,7 @@
           <div><label>Monto *</label><div class="monto-wrap"><span class="monto-sign">$</span><input type="text" inputmode="decimal" class="monto" id="gMonto" placeholder="0.00" oninput="mascaraMonto(this)"></div></div>
           <div><label>Moneda</label><select id="gMoneda"><option value="MXN">MXN</option><option value="USD">USD</option></select></div>
           <div><label>Método de pago</label><select id="gMetodo"><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option><option>Depósito</option><option>Otro</option></select></div>
-          <div><label>Proveedor (opcional)</label><input id="gProveedor" placeholder="Ej. Teknostep, Home Depot…"></div>
+          <div><label>Proveedor (opcional)</label><input id="gProveedor" list="provList" autocomplete="off" placeholder="Ej. Teknostep, Home Depot…"><datalist id="provList"></datalist></div>
         </div>
         <label>Descripción</label>
         <input id="gDesc" placeholder="Ej. Recibo CFE local Nogales / Factura 28024799">
