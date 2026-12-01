@@ -112,7 +112,26 @@ las únicas existencias oficiales son las de las facturas Teknostep
   (46 mármol + 38 lambrín), TODO lo demás en 0, gasto PAGADA, costos
   actualizados. 100% conforme.
 
-## 7. PENDIENTES HEREDADOS (lo que queda)
+## 7. MOVIMIENTOS WHATSAPP DEL DUEÑO (noche 30/11)
+
+Script: `60_DATA/registrar_movimientos_2026-11-30.py` (idempotente, marca
+"WhatsApp 2026-11-30"). Decisiones confirmadas con el dueño: reparto de la
+venta (lambrín $320 + esquinero $200), montos sin moneda = MXN, carro = del
+negocio.
+
+- **6 gastos + sus pagos** (efectivo): GAS-2026-0066 gasolina $40 USD
+  (operativo) · 0067 comida $12 USD (operativo) · 0068 marcadores $20 USD
+  (costo_directo) · 0069 comida casa $20 USD (retiro) · 0070 espejo del carro
+  $140 USD (operativo) · 0071 manutención hija $2,100 MXN (retiro).
+- **Venta VEN-2026-0007**: 10 lambrín Brasilia @ $320 + 2 esquineros @ $200 =
+  **$3,600 MXN efectivo**, cobro **COB-2026-0001** (¡primer folio COB!) →
+  PAGADA. Utilidad $2,469.74 (cálculo correcto post-fix USD). Stock:
+  Brasilia 14→4, esquinero 5→3.
+- **Compra directa**: 7 lambrín blancos @ $140 = $980 → producto nuevo
+  **LAM-042 Lambrín Blanco** + GAS-2026-0072 (inventario) + entrada a Nogales
+  + pago. Stock final Nogales: 79 piezas (84 − 12 vendidas + 7 blancos).
+
+## 8. PENDIENTES HEREDADOS (lo que queda)
 
 1. 🔴 **Rotar `ADMIN_CLAVE`**: código ya listo (fail-closed, commit `52af429`);
    falta que el dueño cree las Script Properties con la clave nueva + actualice
