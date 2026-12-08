@@ -1225,22 +1225,54 @@ function doPostInterno(data) {
     return json({ ok: true });
   }
 
-  // TRADUCCION ES->EN del cotizador (2026-12-07): proxy server-side al
-  // traductor de Google. El endpoint gtx BLOQUEA CORS desde el navegador
-  // (verificado 2026-12-07: curl lo permite, fetch de pagina no); desde
-  // Apps Script no aplica CORS y no se necesita API key. El frontend hace
-  // fallback a MyMemory si este endpoint no existe/falla (backend viejo).
-  // Requiere el permiso external_request: Apps Script lo pedira al redeploy.
+  // TRADUCCION ES->EN del cotizador (2026-12-07): proxy server-side.
+  // Cadena de proveedores: primero el traductor gtx de Google; si responde
+  // 429/5xx (rate-limit frecuente desde las IPs de Apps Script, verificado
+  // 2026-12-07), se reintenta una vez y luego se hace fallback a MyMemory.
+  // Solo si AMBOS fallan se devuelve ok:false (el frontend ya tiene su
+  // propio fallback, pero asi casi siempre llega traduccion en un solo paso).
+  // Requiere el permiso external_request (ya autorizado en el proyecto).
   if (tipo === 'traducir') {
     var txtOri = String(data.texto == null ? '' : data.texto).slice(0, 1000);
     if (!txtOri.trim()) return json({ ok: true, traduccion: '' });
-    var urlT = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' + encodeURIComponent(txtOri);
-    var resT = UrlFetchApp.fetch(urlT, { muteHttpExceptions: true, validateHttpsCertificates: true });
-    if (resT.getResponseCode() !== 200) return json({ ok: false });
-    var dT = JSON.parse(resT.getContentText());
-    var trad = (dT && dT[0] ? dT[0] : []).map(function (x) { return x && x[0]; }).join('');
-    if (!trad) return json({ ok: false });
-    return json({ ok: true, traduccion: trad });
+    function traducirGtx_(texto) {
+      var urlG = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' + encodeURIComponent(texto);
+      var resG = UrlFetchApp.fetch(urlG, { muteHttpExceptions: true, validateHttpsCertificates: true });
+      var codeG = resG.getResponseCode();
+      if (codeG !== 200) throw AdisError('HTTP_' + codeG, 'gtx respondio ' + codeG);
+      var dG = JSON.parse(resG.getContentText());
+      var tradG = (dG && dG[0] ? dG[0] : []).map(function (x) { return x && x[0]; }).join('');
+      if (!tradG) throw AdisError('VACIO', 'gtx respondio 200 sin traduccion');
+      return tradG;
+    }
+    function traducirMyMemory_(texto) {
+      var urlM = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(texto) + '&langpair=es%7Cen'; // la pipe '|' cruda es Argumento invalido en UrlFetchApp: va codificada
+      var resM = UrlFetchApp.fetch(urlM, { muteHttpExceptions: true, validateHttpsCertificates: true });
+      var codeM = resM.getResponseCode();
+      if (codeM !== 200) throw AdisError('HTTP_' + codeM, 'mymemory respondio ' + codeM);
+      var dM = JSON.parse(resM.getContentText());
+      var tradM = dM && dM.responseData && String(dM.responseData.translatedText || '');
+      // MyMemory devuelve mensajes de error como texto traducido: se descartan
+      if (!tradM || tradM.indexOf('MYMEMORY WARNING') !== -1 || tradM.indexOf('QUERY LENGTH LIMIT') !== -1) {
+        throw AdisError('VACIO', 'mymemory sin traduccion util');
+      }
+      return tradM;
+    }
+    var traducido = null, fuente = '', diag = {};
+    try { traducido = traducirGtx_(txtOri); fuente = 'google'; }
+    catch (eT1) { diag.gtx_1 = String((eT1 && eT1.message) || eT1).slice(0, 120); }
+    if (!traducido) {
+      Utilities.sleep(800); // pausa breve antes del reintento/proveedor alterno
+      try { traducido = traducirGtx_(txtOri); fuente = 'google'; }
+      catch (eT2) { diag.gtx_2 = String((eT2 && eT2.message) || eT2).slice(0, 120); }
+    }
+    if (!traducido) {
+      try { traducido = traducirMyMemory_(txtOri); fuente = 'mymemory'; }
+      catch (eT3) { diag.mymemory = String((eT3 && eT3.message) || eT3).slice(0, 120); }
+    }
+    // Diagnostico temporal (2026-12-08): revela que proveedor falla y como.
+    if (!traducido) return json({ ok: false, detalle: diag });
+    return json({ ok: true, traduccion: traducido, fuente: fuente });
   }
 
   if (tipo === 'upload_foto') {
@@ -2867,6 +2899,22 @@ function autorizarDrive() {
   f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   p.setProperty('FOTOS_FOLDER_ID', f.getId());
   Logger.log('Autorizacion OK. Carpeta creada: ' + f.getId());
+}
+
+/* Prueba manual del endpoint 'traducir' (cotizador ES->EN, 2026-12-07).
+   Correla desde el editor una sola vez para verificar que UrlFetchApp
+   puede salir al traductor de Google; el resultado queda en el Log.
+   OJO: al correrla por primera vez Apps Script pedira autorizar el
+   permiso external_request (redeploy solo no basta para eso). */
+function probarTraductor() {
+  try {
+    var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' +
+      encodeURIComponent('Remodelación de cocina');
+    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    log_('test_traductor', 'OK codigo=' + r.getResponseCode() + ' | ' + String(r.getContentText()).slice(0, 150));
+  } catch (e) {
+    log_('test_traductor', 'FALLO: ' + String((e && e.message) || e).slice(0, 200));
+  }
 }
 
 /* ---------- Tracking protegido (anti-abuso + retencion con archivo) ----------
