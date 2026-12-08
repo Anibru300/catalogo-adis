@@ -16,6 +16,14 @@ cp admin/apps-script.gs /tmp/check.js && node --check /tmp/check.js && echo OK
 
 Debe imprimir `admin/apps-script.gs regenerado (2 partes, N lineas)` y `OK`.
 
+## 1b. Permiso nuevo al redeploy (2026-12-07): solicitudes externas
+
+El endpoint `traducir` (proxy ES→EN del cotizador) usa `UrlFetchApp` → Apps
+Script pedirá autorizar el permiso **«Conectar con un servicio externo»**
+(external_request) en el primer deploy después de este cambio. Es un clic extra
+en la pantalla de autorización; sin él el panel sigue funcionando (la
+traducción cae a MyMemory).
+
 ## 2. (OBLIGATORIO) Credenciales en Script Properties — modelo fail-closed
 
 **Desde 2026-11-30 NO hay clave por defecto en el código** (el repo es público y

@@ -87,6 +87,14 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     page.screenshot(path=str(SALIDA / 'cot_i18n_2_en.png'), full_page=False)
 
+    # panel de revision de traduccion
+    page.click('#pRevTrad')
+    page.wait_for_selector('#revTradOverlay textarea[data-campo]', timeout=5000)
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SALIDA / 'cot_i18n_3_revision.png'), full_page=False)
+    page.click('button:has-text("Cancelar")')
+    page.wait_for_timeout(300)
+
     # PDF real en EN (jsPDF + html2canvas por CDN)
     try:
         with page.expect_download(timeout=45000) as dl:

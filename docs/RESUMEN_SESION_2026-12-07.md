@@ -3,8 +3,9 @@
 > Cotizador profesional **bilingüe ES/EN**: toggle de idioma en el documento,
 > textos libres con gemelo inglés opcional, idioma persistido por cotización
 > (editable después sin pasos extra). Sin cambio de esquema en Sheets.
-> Tests: **15/15** i18n · **27/27** regresión traspaso/filtros · **24** PASS
-> precio final · PDF real EN generado · 0 errores JS.
+> Tests: **20/20** i18n (con traducción automática + revisión manual) ·
+> **27/27** regresión traspaso/filtros · **24** PASS precio final ·
+> PDF real EN generado · 0 errores JS.
 
 ---
 
@@ -109,7 +110,38 @@ quitaron) — únicamente el visualizador/exportación cambia de idioma.
   traducido por MyMemory; captura intacta en español; 0 errores JS
   (`screenshots/pdf_check/cot_i18n_propuesta_en.pdf`).
 
-## 6. DESPLIEGUE
+## 6. CALIDAD DE TRADUCCIÓN (segunda mejora en caliente)
+
+El dueño reportó traducciones incorrectas ocasionales de MyMemory. Tres capas
+para asegurar la calidad:
+
+1. **Backend como proxy de Google** (nuevo endpoint `traducir` en `core.gs` →
+   `apps-script.gs`): el endpoint gtx da mejor calidad pero **bloquea CORS
+   desde el navegador** (verificado: curl sí, fetch de página no); desde Apps
+   Script con `UrlFetchApp` no aplica CORS ni API key. **Requiere redeploy**:
+   pedirá el permiso «Conectar con un servicio externo» (§1b de la guía).
+   Hasta que se redeploye, el frontend cae solo a MyMemory (compatibilidad
+   hacia atrás verificada en test B4).
+2. **Correcciones de dominio** `CORRECCIONES_TRAD_` (regex por palabra) aplicadas
+   tras cualquier traducción: lambrín→fluted wall panel, zócalos→baseboards,
+   plafón→ceiling panel. Fácil de ampliar con lo que reporte el dueño.
+3. **Revisión manual** 🧐: botón «Revisar traducción» (visible solo en EN) abre
+   un panel con cada campo (ES original + EN editable); las correcciones se
+   guardan con la cotización (`{src,dst,manual:true}`) y la máquina no las pisa
+   mientras el origen no cambie.
+
+Cadena final: backend Google → MyMemory → gtx directo → texto ES original.
+
+### Verificación
+- `test_cotizador_i18n.py` ampliado — **20/20 PASS**: backend consultado
+  primero (B1), corrección manual aplicada e intocable (B2/B3), fallback a
+  MyMemory sin endpoint (B4), manual persistida en datos y al reabrir (C2/C4).
+- Regresiones: traspaso 27/27 · precio final 24 PASS · `node --check` del
+  backend OK · artefacto regenerado con `concat_backend.py` (cambio aplicado
+  en la fuente `00_CORE/backend/core.gs`, no solo en el artefacto).
+- Respaldo: `backups/apps_script_pre_traductor_20261207.gs`.
+
+## 7. DESPLIEGUE
 
 Solo frontend (Pages): con el push a `main` el workflow publica `public/`.
 **El backend NO cambió** — no requiere redeploy de Apps Script.

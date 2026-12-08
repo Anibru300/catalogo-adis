@@ -579,6 +579,7 @@
           <button type="button" id="pLangEs" class="on" onclick="setPropLang('ES')">🇲🇽 ES</button>
           <button type="button" id="pLangEn" onclick="setPropLang('EN')">🇺🇸 EN</button>
         </div>
+        <button class="btn btn-sm" id="pRevTrad" onclick="abrirRevisionTrad_()" title="Revisar y corregir la traducción al inglés" style="display:none;">🧐 Revisar traducción</button>
         <button class="btn" onclick="newProposal()">🆕 Nueva</button>
         <button class="btn" onclick="descargarPDF()">⬇️ Descargar PDF</button>
         <button class="btn" onclick="printProposal()">🖨️ Imprimir</button>
@@ -2454,28 +2455,49 @@ function qpT(k){ const e = PROP_I18N[k]; if (!e) return k; return prop.idioma ==
    invalida solo y se retraduce. Los nombres de persona (cliente/elaboró) NO
    se traducen. */
 const CAMPOS_TRADUCIBLES_ = ['proyecto','ubicacion','otroTipo','area','materiales','descripcion','especificaciones'];
+/* Correcciones de dominio aplicadas DESPUES de la traduccion automatica
+   (palabra completa, insensible a mayusculas). Agregar aqui las que reporte
+   el dueno; el boton 'Revisar traduccion' permite corregir una por una. */
+const CORRECCIONES_TRAD_ = [
+  [/\blambrin\b/gi, 'fluted wall panel'],
+  [/\blambrín\b/gi, 'fluted wall panel'],
+  [/\bzoclos\b/gi, 'baseboards'],
+  [/\bzócalos\b/gi, 'baseboards'],
+  [/\bplafon\b/gi, 'ceiling panel'],
+  [/\bplafón\b/gi, 'ceiling panel']
+];
+function aplicaCorreccionesTrad_(t){
+  CORRECCIONES_TRAD_.forEach(function(c){ t = t.replace(c[0], c[1]); });
+  return t;
+}
 async function traduceESEN_(texto){
-  const q = encodeURIComponent(texto);
-  // MyMemory primero: SÍ permite CORS desde navegador; 'de' (email valido) sube
-  // la cuota anonima de 5,000 a 50,000 chars/dia. gtx (Google) de respaldo:
-  // mejor calidad, pero bloquea CORS en fetch de pagina (solo util si lo permite).
+  // 1) Backend (Apps Script) como proxy de Google: mejor calidad, sin CORS.
+  //    Si el backend aun no tiene el endpoint (sin redeploy), cae al paso 2.
   try {
-    const r = await fetch('https://api.mymemory.translated.net/get?q=' + q + '&langpair=es|en&de=adis.remodelacion@gmail.com');
-    if (r.ok) {
-      const d = await r.json();
-      const t = d && d.responseData && d.responseData.translatedText;
-      if (t && !d.quotaFinished) return t;
-    }
+    const r = await apiPost({ tipo: 'traducir', texto: texto });
+    if (r && r.ok && r.traduccion) return aplicaCorreccionesTrad_(r.traduccion);
   } catch (e) {}
+  // 2) MyMemory: SÍ permite CORS desde navegador; 'de' (email valido) sube la
+  //    cuota anonima de 5,000 a 50,000 chars/dia.
+  const q = encodeURIComponent(texto);
   try {
-    const r2 = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' + q);
+    const r2 = await fetch('https://api.mymemory.translated.net/get?q=' + q + '&langpair=es|en&de=adis.remodelacion@gmail.com');
     if (r2.ok) {
       const d2 = await r2.json();
-      const t2 = (d2 && d2[0] ? d2[0] : []).map(x => x && x[0]).join('');
-      if (t2) return t2;
+      const t2 = d2 && d2.responseData && d2.responseData.translatedText;
+      if (t2 && !d2.quotaFinished) return aplicaCorreccionesTrad_(t2);
     }
   } catch (e) {}
-  return texto;
+  // 3) gtx directo: mejor calidad pero normalmente bloquea CORS en pagina.
+  try {
+    const r3 = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' + q);
+    if (r3.ok) {
+      const d3 = await r3.json();
+      const t3 = (d3 && d3[0] ? d3[0] : []).map(x => x && x[0]).join('');
+      if (t3) return aplicaCorreccionesTrad_(t3);
+    }
+  } catch (e) {}
+  return texto; // sin red: el texto sale en español (jamás bloquea la cotización)
 }
 function txtDoc_(campo){
   const valor = String(prop[campo] == null ? '' : prop[campo]);
@@ -2500,6 +2522,7 @@ function aseguraTraducciones_(){
     valor = String(valor == null ? '' : valor).trim();
     if (!valor || ref[campo + '_en']) return;
     const c = (ref.traducciones || {})[campo];
+    if (c && c.src === valor && c.manual) return; // correccion manual: no se toca
     if (!(c && c.src === valor)) pend.push([campo, valor]);
   };
   CAMPOS_TRADUCIBLES_.forEach(c => add(c, ref[c]));
@@ -2517,6 +2540,64 @@ function aseguraTraducciones_(){
     }
   });
   return __trCola;
+}
+
+/* ----- revision manual de la traduccion (boton 'Revisar traduccion', EN) ----- */
+const ETIQUETAS_TRAD_ = { proyecto:'Proyecto', ubicacion:'Ubicación', otroTipo:'Otro tipo', area:'Área a transformar', materiales:'Materiales principales', descripcion:'Descripción breve', especificaciones:'Especificaciones / notas', formaPago:'Forma de pago (personalizada)', alcanceExtra:'Alcance (personalizado)' };
+function camposTraduciblesAhora_(){
+  const ref = prop; const lista = [];
+  CAMPOS_TRADUCIBLES_.forEach(c => {
+    const v = String(ref[c] == null ? '' : ref[c]).trim();
+    if (v) lista.push({ campo: c, label: ETIQUETAS_TRAD_[c] || c, src: v, dst: txtDoc_(c) });
+  });
+  if (ref.formaPago && ref.formaPago !== DEF_FORMA_PAGO) lista.push({ campo:'formaPago', label: ETIQUETAS_TRAD_.formaPago, src: ref.formaPago, dst: txtDoc_('formaPago') });
+  if (ref.alcanceExtra && ref.alcanceExtra !== DEF_ALCANCE_EXTRA) lista.push({ campo:'alcanceExtra', label: ETIQUETAS_TRAD_.alcanceExtra, src: ref.alcanceExtra, dst: txtDoc_('alcanceExtra') });
+  (ref.fotos || []).forEach((f, i) => {
+    const v = f && String(f.desc || '').trim();
+    if (v) lista.push({ campo:'fotoDesc'+i, label:'Foto '+(i+1)+' — descripción', src: v, dst: txtFotoDoc_(f, i) });
+  });
+  return lista;
+}
+function abrirRevisionTrad_(){
+  if (prop.idioma !== 'EN') { notice('Primero pon el documento en inglés (🇺🇸 EN).', false); return; }
+  const lista = camposTraduciblesAhora_();
+  if (!lista.length) { notice('No hay textos por revisar.', false); return; }
+  cerrarRevisionTrad_();
+  const ov = document.createElement('div');
+  ov.id = 'revTradOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  ov.innerHTML = '<div style="background:#fff;border-radius:12px;max-width:640px;width:92%;max-height:85vh;overflow:auto;padding:1.2rem 1.4rem;" onclick="event.stopPropagation()">' +
+    '<h3 style="margin:0 0 0.3rem;color:#8a6d2f;">🧐 Revisar traducción al inglés</h3>' +
+    '<p class="muted" style="font-size:0.75rem;margin-top:0;">Corrige lo que necesites; tus correcciones se guardan con la cotización y la traducción automática no las pisa.</p>' +
+    lista.map(it =>
+      '<div style="margin-top:0.8rem;">' +
+      '<label style="font-size:0.72rem;font-weight:700;color:#8a6d2f;">'+esc(it.label)+'</label>' +
+      '<div class="muted" style="font-size:0.72rem;white-space:pre-wrap;">ES: '+esc(it.src)+'</div>' +
+      '<textarea data-campo="'+esc(it.campo)+'" rows="2" style="width:100%;font-size:0.78rem;margin-top:0.2rem;">'+esc(it.dst)+'</textarea>' +
+      '</div>').join('') +
+    '<div style="margin-top:1rem;display:flex;gap:0.6rem;justify-content:flex-end;">' +
+    '<button class="btn" onclick="cerrarRevisionTrad_()">Cancelar</button>' +
+    '<button class="btn btn-solid" onclick="guardarRevisionTrad_()">💾 Guardar correcciones</button>' +
+    '</div></div>';
+  ov.addEventListener('click', cerrarRevisionTrad_);
+  document.body.appendChild(ov);
+}
+function cerrarRevisionTrad_(){ const ov = $('revTradOverlay'); if (ov) ov.remove(); }
+function guardarRevisionTrad_(){
+  const ov = $('revTradOverlay'); if (!ov) return;
+  const lista = camposTraduciblesAhora_();
+  if (!prop.traducciones) prop.traducciones = {};
+  ov.querySelectorAll('textarea[data-campo]').forEach(ta => {
+    const campo = ta.getAttribute('data-campo');
+    const it = lista.find(x => x.campo === campo);
+    if (!it) return;
+    const dst = ta.value.trim();
+    if (dst && dst !== it.src) prop.traducciones[campo] = { src: it.src, dst: dst, manual: true };
+    else delete prop.traducciones[campo]; // vacio o igual al ES: se quita el override
+  });
+  cerrarRevisionTrad_();
+  renderProposal(); schedulePropDraft();
+  notice('Correcciones de traducción guardadas.');
 }
 
 function defaultProp(){
@@ -2541,6 +2622,8 @@ function pintaLangToggle_(){
   const es = $('pLangEs'), en = $('pLangEn');
   if (es) es.classList.toggle('on', prop.idioma !== 'EN');
   if (en) en.classList.toggle('on', prop.idioma === 'EN');
+  const rv = $('pRevTrad');
+  if (rv) rv.style.display = prop.idioma === 'EN' ? '' : 'none';
 }
 let prop = defaultProp();
 let propTimer = null;

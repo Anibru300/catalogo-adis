@@ -1225,6 +1225,24 @@ function doPostInterno(data) {
     return json({ ok: true });
   }
 
+  // TRADUCCION ES->EN del cotizador (2026-12-07): proxy server-side al
+  // traductor de Google. El endpoint gtx BLOQUEA CORS desde el navegador
+  // (verificado 2026-12-07: curl lo permite, fetch de pagina no); desde
+  // Apps Script no aplica CORS y no se necesita API key. El frontend hace
+  // fallback a MyMemory si este endpoint no existe/falla (backend viejo).
+  // Requiere el permiso external_request: Apps Script lo pedira al redeploy.
+  if (tipo === 'traducir') {
+    var txtOri = String(data.texto == null ? '' : data.texto).slice(0, 1000);
+    if (!txtOri.trim()) return json({ ok: true, traduccion: '' });
+    var urlT = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' + encodeURIComponent(txtOri);
+    var resT = UrlFetchApp.fetch(urlT, { muteHttpExceptions: true, validateHttpsCertificates: true });
+    if (resT.getResponseCode() !== 200) return json({ ok: false });
+    var dT = JSON.parse(resT.getContentText());
+    var trad = (dT && dT[0] ? dT[0] : []).map(function (x) { return x && x[0]; }).join('');
+    if (!trad) return json({ ok: false });
+    return json({ ok: true, traduccion: trad });
+  }
+
   if (tipo === 'upload_foto') {
     // Subida de fotografia de producto a la carpeta de Drive del negocio.
     // La carpeta se crea sola la primera vez y su ID se recuerda en

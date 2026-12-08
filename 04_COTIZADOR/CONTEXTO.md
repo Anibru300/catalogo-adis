@@ -82,6 +82,7 @@
 | `quote` | POST | Guardar cotización (ambos formatos); devuelve `{ok, folio}` |
 | `set_estado_quote` | POST | Cambiar estado (borrador/enviada/aprobada/vencida) |
 | `crear_proyecto_desde_cotizacion` | POST | `{quote_id}` → crea proyecto ligado (05) |
+| `traducir` | POST | `{texto}` → `{ok, traduccion}` proxy ES→EN de Google (gtx) server-side; **requiere redeploy** (permiso external_request). Sin él el frontend cae a MyMemory |
 
 - Handlers: `apps-script.gs` L812–835, L1399–1419, L1446–1473.
 - Errores: `VALIDACION` ("necesita al menos un cliente o un producto"),
@@ -115,8 +116,9 @@
   `prop.idioma`. Textos fijos del documento del diccionario `PROP_I18N` vía
   `qpT()` (listas paralelas `TIPOS_PROYECTO_EN`, `GARANTIA_*_EN`,
   `LOGISTICA_EN`). **Los datos capturados en ES se traducen solos** al poner EN:
-  `traduceESEN_` (MyMemory gratis con `de=` para cuota 50k chars/día → gtx de
-  respaldo; sin red devuelve el ES original, jamás bloquea). Cache por campo
+  `traduceESEN_` con cadena **backend (proxy Google vía endpoint `traducir`) →
+  MyMemory gratis (de=, cuota 50k chars/día) → gtx directo → ES original** (sin
+  red jamás bloquea la cotización). Cache por campo
   `{src,dst}` en `prop.traducciones` (persiste en `datos`): si el origen cambia
   se invalida y re-traduce (debounce `programaRetraduccion_` desde
   `scheduleProp`). Lecturas del documento: `txtDoc_(campo)` / `txtFotoDoc_`.
@@ -126,6 +128,11 @@
   (`DEF_*_EN`) si el campo sigue idéntico al default ES. Gemelo manual `_en`
   (v1, 2026-12-07) sigue mandando si existe en datos viejos. La UI del
   formulario queda 100% en español. Cotizador SIMPLE (legado) solo en ES.
+  **Calidad (2026-12-07 noche)**: correcciones de dominio
+  `CORRECCIONES_TRAD_` (regex por palabra, fácil de ampliar con lo que reporte
+  el dueño) y botón **🧐 Revisar traducción** (solo visible en EN): panel con el
+  ES original y el EN editable por campo; guarda `{src,dst,manual:true}` en el
+  cache — la máquina no lo pisa mientras el origen no cambie.
 
 ## PERMISOS
 
@@ -140,7 +147,7 @@ por WhatsApp a terceros (es el propósito).
 | `admin/apps-script.gs` L79, L812–835, L1399–1473 | esquema + handlers |
 | `scripts/auditoria/test_cotizador_precio_final.py` | precio final único + IVA + fotos (suite vigente) |
 | `scripts/auditoria/test_pdf_historial.py` | PDF directo desde historial: botones, editor intacto (8/8) |
-| `scripts/auditoria/test_cotizador_i18n.py` | bilingüe ES/EN + auto-traducción: toggle, cache, persistencia, re-traducción (17/17) |
+| `scripts/auditoria/test_cotizador_i18n.py` | bilingüe ES/EN + auto-traducción + revisión manual + fallback backend (20/20) |
 | `scripts/auditoria/cap_cotizador_i18n.py` | capturas visuales ES/EN + PDF EN real en `screenshots/pdf_check/` |
 | `scripts/auditoria/harness_node/run_cotizador_fix.js` | re-guardar no duplica (sandbox Node) |
 | ~~`scripts/auditoria/test_flujo_cotizador.py`~~ | OBSOLETO 2026-11-07 (tabla de partidas eliminada) |
@@ -164,6 +171,8 @@ por WhatsApp a terceros (es el propósito).
 
 - `python scripts/auditoria/test_cotizador_precio_final.py`
 - `python scripts/auditoria/test_cotizador_i18n.py` (bilingüe; tras modificar el cotizador)
+- Tras redeploy del backend: probar `traducir` en vivo (el fallback a MyMemory
+  funciona igual mientras no haya redeploy).
 - `node scripts/auditoria/harness_node/run_cotizador_fix.js`
 - `python scripts/auditoria/test_fase3_api.py` (quote en vivo; tras redeploy).
 - Casos críticos: folio consecutivo sin duplicar, re-guardar conserva folio,
