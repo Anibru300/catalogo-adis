@@ -1,0 +1,82 @@
+# RESUMEN DE SESIÓN — 2026-12-07
+
+> Cotizador profesional **bilingüe ES/EN**: toggle de idioma en el documento,
+> textos libres con gemelo inglés opcional, idioma persistido por cotización
+> (editable después sin pasos extra). Sin cambio de esquema en Sheets.
+> Tests: **15/15** i18n · **27/27** regresión traspaso/filtros · **24** PASS
+> precio final · PDF real EN generado · 0 errores JS.
+
+---
+
+## 1. QUÉ SE PIDIÓ
+
+El dueño quiere cotizar clientes de USA: capturar igual (en español) pero que
+la cotización (documento/PDF/WhatsApp) salga **correctamente traducida al
+inglés**. Decisión conjunta:
+
+- **Idioma por cotización** (no solo en la salida): se guarda y al editar una
+  cotización EN después no cuesta trabajo (el toggle se restaura solo).
+- **Textos libres con traducción manual opcional**: campos «(EN)» junto a
+  descripción/especificaciones/alcance; nada de APIs externas.
+
+## 2. IMPLEMENTACIÓN
+
+### `04_COTIZADOR/admin/cotizador_pro.js`
+- `prop.idioma` ('ES' default) + toggle `setPropLang`/`pintaLangToggle_`.
+- Diccionario `PROP_I18N` (~50 claves ES/EN) vía `qpT()`: cubre encabezado,
+  secciones 01–09, condiciones, garantía, logística, firmas, footer, IVA→VAT.
+- Listas paralelas en inglés: `TIPOS_PROYECTO_EN`, `GARANTIA_COBERTURA_EN`,
+  `GARANTIA_NO_CUBRE_EN`, `LOGISTICA_EN`.
+- Defaults con versión EN (`DEF_FORMA_PAGO_EN`, `DEF_ALCANCE_EXTRA_EN`):
+  se sustituyen **solo si el campo sigue idéntico al default ES** (si el dueño
+  escribió algo personalizado, sale tal cual).
+- Gemelos opcionales `descripcion_en` / `especificaciones_en` /
+  `alcanceExtra_en`: si están llenos y el documento va en EN, se usan; si no,
+  el texto libre sale en el idioma en que se escribió.
+- `buildProposalHTML()` reescrito bilingüe (vista previa, imprimir y PDF usan
+  la MISMA función, así que los 3 salen traducidos).
+- Mensaje de WhatsApp bilingüe.
+
+### `admin/plantilla.html`
+- Toggle 🇲🇽ES/🇺🇸EN en el toolbar del Cotizador («Idioma del documento»).
+- 3 textareas opcionales «— inglés» en las secciones 02, 05 y 06.
+
+### `00_CORE/design-system/admin.css`
+- Estilos de `.lang-toggle` (píldora dorada, patrón del sitio).
+
+### Persistencia (sin cambio de esquema)
+`idioma` y los `_en` viajan dentro del JSON `datos` que ya guarda el handler
+`quote` en ENC_COTIZ. `propDesdeQuote` los restaura → `loadProposalFromQuote`
+(edición) y `pdfDesdeHistorial` (PDF desde historial) regeneran en el idioma
+original de la cotización. La UI del formulario sigue en español.
+
+## 3. VERIFICACIÓN
+
+- **Nuevo** `scripts/auditoria/test_cotizador_i18n.py` — **15/15 PASS**
+  (backend simulado): toggle y default ES, traducción de secciones, gemelo EN
+  usado / texto sin gemelo tal cual, default de forma de pago sustituido,
+  POST con `datos.idioma='EN'`, carga desde historial restaura toggle EN,
+  «Nueva» vuelve a ES, 0 errores JS.
+- **Regresiones**: `test_traspaso_ui.py` 27/27 · `test_cotizador_precio_final.py`
+  24 PASS · 0 errores JS en todas.
+- **Visual**: `screenshots/cot_i18n_1_es.png`, `cot_i18n_2_en.png` y PDF real
+  en inglés `screenshots/pdf_check/cot_i18n_propuesta_en.pdf` (2 páginas,
+  revisado: todo traducido, IVA→VAT (16%), gemelos EN aplicados).
+- `node --check` del JS ensamblado: OK. Build: `admin/index.html` +
+  `public/admin.html` (config inyectada desde `00_CORE/config/plataforma.json`).
+
+## 4. NOTAS / LIMITES
+
+- El **cotizador SIMPLE** (legado, solo historial viejo) sigue solo en español.
+- Los nombres de producto NO aparecen en el documento profesional (precio
+  final único, decisión del dueño), así que no hizo falta traducirlos.
+- Leyendas de fotos de producto (`fotos[].desc`): salen tal cual se escriban.
+- La primera vez que se ponga EN conviene revisar los textos default EN
+  (garantía/logística) por si el dueño quiere ajustar el tono.
+
+## 5. DESPLIEGUE
+
+Solo frontend (Pages): con el push a `main` el workflow publica `public/`.
+**El backend NO cambió** — no requiere redeploy de Apps Script.
+Pendiente del dueño (heredados): rotar `ADMIN_CLAVE` (GUIA_DESPLIEGUE §2) y
+borrar el archivo «reparación» del editor de Apps Script.

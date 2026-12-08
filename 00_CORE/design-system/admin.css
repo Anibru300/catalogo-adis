@@ -345,3 +345,8 @@
   .hist-table th, .hist-table td { padding:0.22rem 0.3rem; border-bottom:1px solid var(--line); text-align:left; }
   .hist-table th { color:var(--gold-strong); font-weight:600; }
   #prRows input { width:90px; padding:0.25rem; }
+
+/* BILINGÜE 2026-12-01: toggle ES/EN del idioma del documento (cotizador) */
+.lang-toggle { display:inline-flex; border:1px solid #d8c692; border-radius:999px; overflow:hidden; flex:none; }
+.lang-toggle button { border:0; background:#fff; padding:0.3rem 0.75rem; font-size:0.72rem; cursor:pointer; color:#8a6d2f; }
+.lang-toggle button.on { background:#C5A059; color:#fff; font-weight:700; }

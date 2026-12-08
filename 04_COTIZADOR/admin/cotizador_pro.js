@@ -4,17 +4,92 @@ const GARANTIA_COBERTURA = ['7 meses de garantía en la instalación a partir de
 const GARANTIA_NO_CUBRE = ['Golpes, accidentes o mal uso; desgaste normal de materiales.','Humedad, filtraciones o fugas ajenas a nuestra instalación.','Modificaciones o reparaciones realizadas por terceros.','Movimientos, asentamientos o problemas estructurales del inmueble.','Daños por condiciones externas al trabajo realizado por ADIS.'];
 const LOGISTICA = [['PROTECCIÓN DEL ESPACIO','Barreras contra polvo y residuos; protección de pisos, muebles y superficies; delimitación del área de trabajo.'],['HORARIOS Y COORDINACIÓN','Programación previa de días y horarios, coordinación de cuadrilla y comunicación de avances relevantes.'],['ORDEN Y LIMPIEZA','Recolección de residuos y limpieza del área al final de cada jornada y al concluir el proyecto.'],['SUPERVISIÓN Y ENTREGA','Supervisión durante la instalación, inspección final y entrega del proyecto conforme a lo acordado.']];
 
+/* ----- BILINGÜE 2026-12-01: documento de la cotización en ES o EN -----
+   El idioma vive en prop.idioma y se guarda dentro del JSON 'datos' de la
+   fila (sin cambio de esquema en Sheets): al cargar una cotización del
+   historial, el documento/PDF/WhatsApp salen en su idioma original.
+   Los textos libres capturados a mano tienen gemelo opcional *_en: si se
+   llenó y el documento va en EN, se usa la versión inglesa; si no, sale
+   el texto tal cual se escribió. */
+const TIPOS_PROYECTO_EN = ['Decorative TV center','Hidden door','Kitchen island','Kitchen remodeling','Bathroom remodeling','Decorative wall','Decorative bar','Decorative ceiling','Exterior facade / wall','Column cladding','Decorative niches','Commercial space'];
+const GARANTIA_COBERTURA_EN = ['7-month warranty on the installation, starting from the delivery of the project.','Corrections within warranty coverage at no labor cost.','Materials are subject to the warranty and terms of each manufacturer.','Every request is evaluated according to the warranty conditions.'];
+const GARANTIA_NO_CUBRE_EN = ['Blows, accidents or misuse; normal wear and tear of materials.','Moisture, leaks or seepage unrelated to our installation.','Modifications or repairs performed by third parties.','Movements, settling or structural problems of the property.','Damage caused by conditions external to the work performed by ADIS.'];
+const LOGISTICA_EN = [['SPACE PROTECTION','Dust and debris barriers; protection of floors, furniture and surfaces; delimitation of the work area.'],['SCHEDULING & COORDINATION','Prior scheduling of days and working hours, crew coordination and communication of relevant progress.'],['ORDER & CLEANLINESS','Debris collection and cleaning of the area at the end of every workday and upon project completion.'],['SUPERVISION & DELIVERY','Supervision during the installation, final inspection and delivery of the project as agreed.']];
+const DEF_FORMA_PAGO = '50% al iniciar la instalación · 50% al finalizar el proyecto, contra entrega.';
+const DEF_FORMA_PAGO_EN = '50% upon installation start · 50% upon project completion, against delivery.';
+const DEF_ALCANCE_EXTRA = 'La propuesta contempla exclusivamente lo especificado. Modificaciones o trabajos adicionales se autorizan previamente y se cotizan por separado.';
+const DEF_ALCANCE_EXTRA_EN = 'This proposal covers exclusively what is specified. Modifications or additional work are previously authorized and quoted separately.';
+const PROP_I18N = {
+  docTitle:{ES:'PROPUESTA DE REMODELACIÓN',EN:'REMODELING PROPOSAL'},
+  quoteNo:{ES:'COTIZACIÓN N.º',EN:'QUOTE NO.'},
+  fecha:{ES:'FECHA',EN:'DATE'},
+  slogan:{ES:'Creando espacios, reinventando hogares.',EN:'Creating spaces, reinventing homes.'},
+  sec01:{ES:'01 · DATOS DEL CLIENTE Y DEL PROYECTO',EN:'01 · CLIENT & PROJECT INFORMATION'},
+  cliente:{ES:'CLIENTE',EN:'CLIENT'},
+  proyecto:{ES:'PROYECTO',EN:'PROJECT'},
+  ubicacion:{ES:'UBICACIÓN',EN:'LOCATION'},
+  vigencia:{ES:'VIGENCIA',EN:'VALIDITY'},
+  elaboro:{ES:'ELABORÓ',EN:'PREPARED BY'},
+  diasNat:{ES:'días naturales',EN:'calendar days'},
+  sec02:{ES:'02 · ALCANCE DEL PROYECTO',EN:'02 · PROJECT SCOPE'},
+  fotoBox:{ES:'FOTOGRAFÍA / RENDER DEL PROYECTO',EN:'PROJECT PHOTO / RENDER'},
+  fotoBoxHint:{ES:'(se mostrará aquí la imagen que subas en la sección 02 del formulario)',EN:'(the image uploaded in form section 02 will be shown here)'},
+  otro:{ES:'Otro:',EN:'Other:'},
+  area:{ES:'ÁREA A TRANSFORMAR',EN:'AREA TO TRANSFORM'},
+  materiales:{ES:'MATERIALES PRINCIPALES',EN:'MAIN MATERIALS'},
+  descBreve:{ES:'DESCRIPCIÓN BREVE DEL PROYECTO',EN:'BRIEF PROJECT DESCRIPTION'},
+  sec03:{ES:'03 · INVERSIÓN TOTAL DEL PROYECTO',EN:'03 · TOTAL PROJECT INVESTMENT'},
+  subtotal:{ES:'SUBTOTAL',EN:'SUBTOTAL'},
+  iva:{ES:'IVA',EN:'VAT'},
+  total:{ES:'TOTAL',EN:'TOTAL'},
+  notaInversion:{ES:'La inversión contempla los materiales, insumos, preparación, instalación y servicios especificados en esta propuesta.',EN:'The investment includes the materials, supplies, preparation, installation and services specified in this proposal.'},
+  sec04:{ES:'04 · FOTOGRAFÍAS DE PRODUCTOS Y MATERIALES',EN:'04 · PRODUCT & MATERIAL PHOTOS'},
+  fotosVacio:{ES:'Aquí se mostrarán las fotos de productos que subas en la sección 04 del formulario.',EN:'Photos of the products uploaded in form section 04 will be shown here.'},
+  sec05:{ES:'05 · ESPECIFICACIONES TÉCNICAS Y NOTAS',EN:'05 · TECHNICAL SPECIFICATIONS & NOTES'},
+  especVacio:{ES:'Acabados, medidas, marcas, colores u observaciones relevantes para el cliente.',EN:'Finishes, dimensions, brands, colors or remarks relevant to the client.'},
+  sec06:{ES:'06 · CONDICIONES COMERCIALES',EN:'06 · COMMERCIAL TERMS'},
+  formaPago:{ES:'FORMA DE PAGO',EN:'PAYMENT TERMS'},
+  tiempoEntrega:{ES:'TIEMPO DE ENTREGA',EN:'DELIVERY TIME'},
+  tiempoTxt:{ES:'Duración estimada: {d} días de trabajo. Puede variar por condiciones del área o modificaciones autorizadas.',EN:'Estimated duration: {d} working days. It may vary depending on site conditions or authorized changes.'},
+  vigenciaCot:{ES:'VIGENCIA DE LA COTIZACIÓN',EN:'QUOTE VALIDITY'},
+  vigenciaTxt:{ES:'Vigente por {d} días naturales a partir de la fecha de emisión; después de ese plazo, precios y condiciones se confirman por escrito.',EN:'Valid for {d} calendar days from the issue date; after that period, prices and conditions must be confirmed in writing.'},
+  alcanceTrab:{ES:'ALCANCE Y TRABAJOS ADICIONALES',EN:'SCOPE & ADDITIONAL WORK'},
+  sec07:{ES:'07 · GARANTÍA ADIS',EN:'07 · ADIS WARRANTY'},
+  cobertura:{ES:'COBERTURA',EN:'COVERAGE'},
+  noCubre:{ES:'LA GARANTÍA NO CUBRE',EN:'WARRANTY DOES NOT COVER'},
+  sec08:{ES:'08 · LOGÍSTICA PREMIUM ADIS',EN:'08 · ADIS PREMIUM LOGISTICS'},
+  sec09:{ES:'09 · ACEPCIÓN DE LA PROPUESTA',EN:'09 · PROPOSAL ACCEPTANCE'},
+  aceptaTxt:{ES:'Con la firma de este documento, el cliente acepta el alcance, la inversión y las condiciones descritas en la presente cotización.',EN:'By signing this document, the client accepts the scope, investment and conditions described in this quote.'},
+  firmaCliente:{ES:'CLIENTE',EN:'CLIENT'},
+  firmaAdis:{ES:'ADIS DISEÑOS & REMODELACIONES',EN:'ADIS DESIGNS & REMODELING'},
+  nombre:{ES:'NOMBRE',EN:'NAME'},
+  firma:{ES:'FIRMA',EN:'SIGNATURE'},
+  firmaFecha:{ES:'FECHA',EN:'DATE'},
+  footThanks:{ES:'GRACIAS POR CONFIAR EN ADIS',EN:'THANK YOU FOR TRUSTING ADIS'}
+};
+function qpT(k){ const e = PROP_I18N[k]; if (!e) return k; return prop.idioma === 'EN' ? e.EN : e.ES; }
+
 function defaultProp(){
   return { folio:'', savedFolio:'', savedId:'', fecha:new Date().toISOString().slice(0,10), cliente:'', telefono:'', proyecto:'', ubicacion:'',
-    elaboro:'Josías Espinoza · Gerente', vigencia:30,
+    elaboro:'Josías Espinoza · Gerente', vigencia:30, idioma:'ES',
     fotoProyecto:null, fotosProyecto:[{data:null},{data:null},{data:null}],
-    tipos:[], otroTipo:'', area:'', materiales:'', descripcion:'',
+    tipos:[], otroTipo:'', area:'', materiales:'', descripcion:'', descripcion_en:'',
     moneda:'MXN', costo:'', precioFinal:'', items:[], incluirIva:false, tasaIva:16,
     fotos:[{data:null,desc:''},{data:null,desc:''},{data:null,desc:''}],
-    especificaciones:'',
-    formaPago:'50% al iniciar la instalación · 50% al finalizar el proyecto, contra entrega.',
-    tiempoEntrega:'', alcanceExtra:'La propuesta contempla exclusivamente lo especificado. Modificaciones o trabajos adicionales se autorizan previamente y se cotizan por separado.',
+    especificaciones:'', especificaciones_en:'',
+    formaPago: DEF_FORMA_PAGO,
+    tiempoEntrega:'', alcanceExtra: DEF_ALCANCE_EXTRA, alcanceExtra_en:'',
     incluirGarantia:true, incluirLogistica:true, incluirAceptacion:true };
+}
+function setPropLang(l){
+  prop.idioma = (l === 'EN') ? 'EN' : 'ES';
+  pintaLangToggle_();
+  renderProposal(); schedulePropDraft();
+}
+function pintaLangToggle_(){
+  const es = $('pLangEs'), en = $('pLangEn');
+  if (es) es.classList.toggle('on', prop.idioma !== 'EN');
+  if (en) en.classList.toggle('on', prop.idioma === 'EN');
 }
 let prop = defaultProp();
 let propTimer = null;
@@ -72,6 +147,10 @@ function applyPropToForm(){
   $('pTiempoEntrega').value = prop.tiempoEntrega; $('pAlcanceExtra').value = prop.alcanceExtra;
   $('pIncluirGarantia').checked = prop.incluirGarantia; $('pIncluirLogistica').checked = prop.incluirLogistica;
   $('pIncluirAceptacion').checked = prop.incluirAceptacion;
+  const pde = $('pDescripcionEn'); if (pde) pde.value = prop.descripcion_en || '';
+  const pee = $('pEspecEn'); if (pee) pee.value = prop.especificaciones_en || '';
+  const pae = $('pAlcanceExtraEn'); if (pae) pae.value = prop.alcanceExtra_en || '';
+  pintaLangToggle_();
 }
 
 let matchLeadTimer = null;
@@ -261,7 +340,18 @@ function qpFolio(){ return prop.savedFolio || 'ADIS-'+(prop.fecha?String(new Dat
 
 function buildProposalHTML(){
   const t = calcTotals();
-  const checks = TIPOS_PROYECTO.map(tp => '<span class="'+(prop.tipos.indexOf(tp)!==-1?'on':'')+'">'+esc(tp)+'</span>').join('');
+  const en = prop.idioma === 'EN';
+  // Textos libres: gemelo EN opcional; si no hay gemelo, sale el texto tal cual se escribio
+  const descripcionDoc = en && prop.descripcion_en ? prop.descripcion_en : prop.descripcion;
+  const especDoc = en && prop.especificaciones_en ? prop.especificaciones_en : prop.especificaciones;
+  const alcanceDoc = en && prop.alcanceExtra_en ? prop.alcanceExtra_en : prop.alcanceExtra;
+  // Defaults traducidos: solo si el campo sigue EXACTAMENTE con el texto default ES
+  const pagoDoc = en && prop.formaPago === DEF_FORMA_PAGO ? DEF_FORMA_PAGO_EN : prop.formaPago;
+  const coberturaDoc = en ? GARANTIA_COBERTURA_EN : GARANTIA_COBERTURA;
+  const noCubreDoc = en ? GARANTIA_NO_CUBRE_EN : GARANTIA_NO_CUBRE;
+  const logisticaDoc = en ? LOGISTICA_EN : LOGISTICA;
+  const tiposDoc = en ? TIPOS_PROYECTO_EN : TIPOS_PROYECTO;
+  const checks = TIPOS_PROYECTO.map((tp, i) => '<span class="'+(prop.tipos.indexOf(tp)!==-1?'on':'')+'">'+esc(tiposDoc[i])+'</span>').join('');
   const fotosLlenas = prop.fotos.filter(f => f.data);
   migraFotosProyecto_();
   const fotosProy = prop.fotosProyecto.filter(f => f.data);
@@ -269,82 +359,82 @@ function buildProposalHTML(){
   h += '<div class="qp-header"><div>' +
     '<img src="LOGO%20ADIS.webp" onerror="this.onerror=null;this.src=\'LOGO%20ADIS.png\'" alt="ADIS">' +
     '<div class="qp-brand" style="margin-top:0.3rem;">ADIS | DISEÑOS &amp; REMODELACIONES</div>' +
-    '<div class="qp-slogan">Creando espacios, reinventando hogares.</div></div>' +
-    '<div class="qp-doc"><b>PROPUESTA DE REMODELACIÓN</b><br>COTIZACIÓN N.º <b>'+esc(qpFolio())+'</b><br>FECHA: <b>'+qpFecha(prop.fecha)+'</b></div></div>';
+    '<div class="qp-slogan">'+esc(qpT('slogan'))+'</div></div>' +
+    '<div class="qp-doc"><b>'+esc(qpT('docTitle'))+'</b><br>'+esc(qpT('quoteNo'))+' <b>'+esc(qpFolio())+'</b><br>'+esc(qpT('fecha'))+': <b>'+qpFecha(prop.fecha)+'</b></div></div>';
 
-  h += '<div class="qp-sec"><div class="qp-sec-t">01 · DATOS DEL CLIENTE Y DEL PROYECTO</div>' +
+  h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec01'))+'</div>' +
     '<table class="qp-table qp-kv"><tbody>' +
-    '<tr><td>CLIENTE</td><td>'+esc(prop.cliente)+'</td></tr>' +
-    '<tr><td>PROYECTO</td><td>'+esc(prop.proyecto)+'</td></tr>' +
-    '<tr><td>UBICACIÓN</td><td>'+esc(prop.ubicacion)+'</td></tr>' +
-    '<tr><td>VIGENCIA</td><td>'+esc(String(prop.vigencia||30))+' días naturales</td></tr>' +
-    '<tr><td>ELABORÓ</td><td>'+esc(prop.elaboro)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('cliente'))+'</td><td>'+esc(prop.cliente)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('proyecto'))+'</td><td>'+esc(prop.proyecto)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('ubicacion'))+'</td><td>'+esc(prop.ubicacion)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('vigencia'))+'</td><td>'+esc(String(prop.vigencia||30))+' '+esc(qpT('diasNat'))+'</td></tr>' +
+    '<tr><td>'+esc(qpT('elaboro'))+'</td><td>'+esc(prop.elaboro)+'</td></tr>' +
     '</tbody></table></div>';
 
-  h += '<div class="qp-sec"><div class="qp-sec-t">02 · ALCANCE DEL PROYECTO</div>' +
+  h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec02'))+'</div>' +
     (fotosProy.length
       ? '<div class="qp-fotos">' + fotosProy.map(f => '<div class="qp-foto"><img src="'+f.data+'" alt="Proyecto"></div>').join('') + '</div>'
-      : '<div class="qp-photo-box">FOTOGRAFÍA / RENDER DEL PROYECTO<br><span style="font-size:0.55rem;">(se mostrará aquí la imagen que subas en la sección 02 del formulario)</span></div>') +
+      : '<div class="qp-photo-box">'+esc(qpT('fotoBox'))+'<br><span style="font-size:0.55rem;">'+esc(qpT('fotoBoxHint'))+'</span></div>') +
     '<div class="qp-checks">'+checks+'</div>' +
-    (prop.otroTipo ? '<div style="font-size:0.64rem; color:#333; margin:0.15rem 0;">Otro: <b>'+esc(prop.otroTipo)+'</b></div>' : '') +
+    (prop.otroTipo ? '<div style="font-size:0.64rem; color:#333; margin:0.15rem 0;">'+esc(qpT('otro'))+' <b>'+esc(prop.otroTipo)+'</b></div>' : '') +
     '<table class="qp-table qp-kv"><tbody>' +
-    '<tr><td>ÁREA A TRANSFORMAR</td><td>'+esc(prop.area)+'</td></tr>' +
-    '<tr><td>MATERIALES PRINCIPALES</td><td>'+esc(prop.materiales)+'</td></tr>' +
-    '<tr><td>DESCRIPCIÓN BREVE DEL PROYECTO</td><td>'+esc(prop.descripcion)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('area'))+'</td><td>'+esc(prop.area)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('materiales'))+'</td><td>'+esc(prop.materiales)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('descBreve'))+'</td><td>'+esc(descripcionDoc)+'</td></tr>' +
     '</tbody></table></div>';
 
-  h += '<div class="qp-sec"><div class="qp-sec-t">03 · INVERSIÓN TOTAL DEL PROYECTO</div>' +
+  h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec03'))+'</div>' +
     '<table class="qp-table qp-kv"><tbody>' +
     '<tr><td style="width:22%;">USD</td><td>'+(prop.moneda==='USD' && t.total ? '<b>'+fmtMoney(t.total)+' USD</b>' : '—')+'</td></tr>' +
     '<tr><td>MXN</td><td>'+(prop.moneda==='MXN' && t.total ? '<b>'+fmtMoney(t.total)+' MXN</b>' : '—')+'</td></tr>' +
     '</tbody></table>' +
     (t.iva > 0
       ? '<table class="qp-table qp-kv" style="margin-top:0.4rem;"><tbody>' +
-        '<tr><td style="width:22%;">SUBTOTAL</td><td>'+fmtMoney(t.subtotal)+' '+esc(prop.moneda)+'</td></tr>' +
-        '<tr><td>IVA ('+(Number(prop.tasaIva)||0)+'%)</td><td>'+fmtMoney(t.iva)+' '+esc(prop.moneda)+'</td></tr>' +
-        '<tr><td><b>TOTAL</b></td><td><b>'+fmtMoney(t.total)+' '+esc(prop.moneda)+'</b></td></tr>' +
+        '<tr><td style="width:22%;">'+esc(qpT('subtotal'))+'</td><td>'+fmtMoney(t.subtotal)+' '+esc(prop.moneda)+'</td></tr>' +
+        '<tr><td>'+esc(qpT('iva'))+' ('+(Number(prop.tasaIva)||0)+'%)</td><td>'+fmtMoney(t.iva)+' '+esc(prop.moneda)+'</td></tr>' +
+        '<tr><td><b>'+esc(qpT('total'))+'</b></td><td><b>'+fmtMoney(t.total)+' '+esc(prop.moneda)+'</b></td></tr>' +
         '</tbody></table>'
       : '') +
-    '<div class="qp-moneda">La inversión contempla los materiales, insumos, preparación, instalación y servicios especificados en esta propuesta.</div></div>';
+    '<div class="qp-moneda">'+esc(qpT('notaInversion'))+'</div></div>';
 
-  h += '<div class="qp-sec"><div class="qp-sec-t">04 · FOTOGRAFÍAS DE PRODUCTOS Y MATERIALES</div>' +
+  h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec04'))+'</div>' +
     (fotosLlenas.length
       ? '<div class="qp-fotos">' + fotosLlenas.map(f => '<div class="qp-foto"><img src="'+f.data+'" alt=""><p>'+esc(f.desc)+'</p></div>').join('') + '</div>'
-      : '<div class="qp-photo-box">Aquí se mostrarán las fotos de productos que subas en la sección 04 del formulario.</div>') + '</div>';
+      : '<div class="qp-photo-box">'+esc(qpT('fotosVacio'))+'</div>') + '</div>';
 
-  h += '<div class="qp-sec"><div class="qp-sec-t">05 · ESPECIFICACIONES TÉCNICAS Y NOTAS</div>' +
-    '<div class="qp-notes">'+(prop.especificaciones ? esc(prop.especificaciones) : '<span style="color:#999;">Acabados, medidas, marcas, colores u observaciones relevantes para el cliente.</span>')+'</div></div>';
+  h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec05'))+'</div>' +
+    '<div class="qp-notes">'+(especDoc ? esc(especDoc) : '<span style="color:#999;">'+esc(qpT('especVacio'))+'</span>')+'</div></div>';
 
-  h += '<div class="qp-sec"><div class="qp-sec-t">06 · CONDICIONES COMERCIALES</div><div class="qp-cond">' +
-    '<div><b>FORMA DE PAGO</b>'+esc(prop.formaPago)+'</div>' +
-    '<div><b>TIEMPO DE ENTREGA</b>Duración estimada: '+esc(prop.tiempoEntrega||'____')+' días de trabajo. Puede variar por condiciones del área o modificaciones autorizadas.</div>' +
-    '<div><b>VIGENCIA DE LA COTIZACIÓN</b>Vigente por '+esc(String(prop.vigencia||30))+' días naturales a partir de la fecha de emisión; después de ese plazo, precios y condiciones se confirman por escrito.</div>' +
-    '<div><b>ALCANCE Y TRABAJOS ADICIONALES</b>'+esc(prop.alcanceExtra)+'</div>' +
+  h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec06'))+'</div><div class="qp-cond">' +
+    '<div><b>'+esc(qpT('formaPago'))+'</b>'+esc(pagoDoc)+'</div>' +
+    '<div><b>'+esc(qpT('tiempoEntrega'))+'</b>'+esc(qpT('tiempoTxt').replace('{d}', esc(prop.tiempoEntrega||'____')))+'</div>' +
+    '<div><b>'+esc(qpT('vigenciaCot'))+'</b>'+esc(qpT('vigenciaTxt').replace('{d}', esc(String(prop.vigencia||30))))+'</div>' +
+    '<div><b>'+esc(qpT('alcanceTrab'))+'</b>'+esc(alcanceDoc)+'</div>' +
     '</div></div>';
 
   if (prop.incluirGarantia) {
-    h += '<div class="qp-sec"><div class="qp-sec-t">07 · GARANTÍA ADIS</div><div class="qp-cond">' +
-      '<div><b>COBERTURA</b>'+GARANTIA_COBERTURA.map(x=>esc(x)).join('<br>')+'</div>' +
-      '<div><b>LA GARANTÍA NO CUBRE</b>'+GARANTIA_NO_CUBRE.map(x=>esc(x)).join('<br>')+'</div>' +
+    h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec07'))+'</div><div class="qp-cond">' +
+      '<div><b>'+esc(qpT('cobertura'))+'</b>'+coberturaDoc.map(x=>esc(x)).join('<br>')+'</div>' +
+      '<div><b>'+esc(qpT('noCubre'))+'</b>'+noCubreDoc.map(x=>esc(x)).join('<br>')+'</div>' +
       '</div></div>';
   }
   if (prop.incluirLogistica) {
-    h += '<div class="qp-sec"><div class="qp-sec-t">08 · LOGÍSTICA PREMIUM ADIS</div><div class="qp-qp-4 qp-4col">' +
-      LOGISTICA.map(x => '<div style="border:1px solid #e2d3ac; border-left:3px solid #C5A059; padding:0.45rem 0.55rem; font-size:0.62rem; color:#333;"><b style="color:#8a6d2f; display:block; margin-bottom:0.2rem;">'+esc(x[0])+'</b>'+esc(x[1])+'</div>').join('') +
+    h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec08'))+'</div><div class="qp-qp-4 qp-4col">' +
+      logisticaDoc.map(x => '<div style="border:1px solid #e2d3ac; border-left:3px solid #C5A059; padding:0.45rem 0.55rem; font-size:0.62rem; color:#333;"><b style="color:#8a6d2f; display:block; margin-bottom:0.2rem;">'+esc(x[0])+'</b>'+esc(x[1])+'</div>').join('') +
       '</div></div>';
   }
   if (prop.incluirAceptacion) {
-    h += '<div class="qp-sec"><div class="qp-sec-t">09 · ACEPTACIÓN DE LA PROPUESTA</div>' +
-      '<div class="qp-acepta">Con la firma de este documento, el cliente acepta el alcance, la inversión y las condiciones descritas en la presente cotización.</div>' +
+    h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec09'))+'</div>' +
+      '<div class="qp-acepta">'+esc(qpT('aceptaTxt'))+'</div>' +
       '<div class="qp-firmas">' +
-      '<div class="qp-firma"><b>CLIENTE</b><br>NOMBRE: '+esc(prop.cliente)+'<br>FIRMA: ______________________________<br>FECHA: ____ / ____ / ______</div>' +
-      '<div class="qp-firma"><b>ADIS DISEÑOS &amp; REMODELACIONES</b><br>NOMBRE: '+esc(prop.elaboro)+'<br>FIRMA: ______________________________<br>FECHA: ____ / ____ / ______</div>' +
+      '<div class="qp-firma"><b>'+esc(qpT('firmaCliente'))+'</b><br>'+esc(qpT('nombre'))+': '+esc(prop.cliente)+'<br>'+esc(qpT('firma'))+': ______________________________<br>'+esc(qpT('firmaFecha'))+': ____ / ____ / ______</div>' +
+      '<div class="qp-firma"><b>'+esc(qpT('firmaAdis'))+'</b><br>'+esc(qpT('nombre'))+': '+esc(prop.elaboro)+'<br>'+esc(qpT('firma'))+': ______________________________<br>'+esc(qpT('firmaFecha'))+': ____ / ____ / ______</div>' +
       '</div></div>';
   }
 
-  h += '<div class="qp-foot"><b>GRACIAS POR CONFIAR EN ADIS</b><br>' +
+  h += '<div class="qp-foot"><b>'+esc(qpT('footThanks'))+'</b><br>' +
     'México: +52 631 120 4943 &nbsp;&nbsp;|&nbsp;&nbsp; USA: +1 520 839 2877 &nbsp;&nbsp;|&nbsp;&nbsp; adis-diseño.com &nbsp;&nbsp;|&nbsp;&nbsp; adis.remodelacion@gmail.com<br>' +
-    'Nogales, Sonora &nbsp;·&nbsp; Rio Rico, AZ &nbsp;—&nbsp; Creando espacios, reinventando hogares.</div>';
+    'Nogales, Sonora &nbsp;·&nbsp; Rio Rico, AZ &nbsp;—&nbsp; '+esc(qpT('slogan'))+'</div>';
   h += '</div>';
   return h;
 }
@@ -388,6 +478,8 @@ function syncFormToProp(){
   prop.precioFinal = v('pPrecioFinal'); prop.costo = v('pCosto');
   prop.especificaciones = v('pEspec'); prop.formaPago = v('pFormaPago');
   prop.tiempoEntrega = v('pTiempoEntrega'); prop.alcanceExtra = v('pAlcanceExtra');
+  prop.descripcion_en = v('pDescripcionEn'); prop.especificaciones_en = v('pEspecEn');
+  prop.alcanceExtra_en = v('pAlcanceExtraEn');
   const ivaChk = document.getElementById('pIncluirIva');
   if (ivaChk) prop.incluirIva = ivaChk.checked;
   const tasaTxt = parseFloat(v('pTasaIva'));
@@ -568,13 +660,16 @@ async function sendProposalWhatsApp(){
   const t = calcTotals();
   const dest = waNum(prop.telefono) || CONFIG.WHATSAPP;
   const folio = prop.savedFolio || qpFolio();
-  let txt = '*PROPUESTA ADIS ' + folio + '*\n';
-  txt += 'Cliente: ' + (prop.cliente || '-') + '\n';
-  if (prop.proyecto) txt += 'Proyecto: ' + prop.proyecto + '\n';
-  if (prop.ubicacion) txt += 'Ubicacion: ' + prop.ubicacion + '\n';
-  txt += 'Inversion total: ' + fmtMoney(t.total) + ' ' + prop.moneda + (t.iva > 0 ? ' (IVA incluido)' : '') + '\n';
-  txt += 'Vigencia: ' + (prop.vigencia || 30) + ' dias\n\n';
-  txt += 'Te adjunto la propuesta completa en PDF con el detalle, fotos y condiciones. Quedo atento(a) a tus comentarios!';
+  const en = prop.idioma === 'EN';
+  let txt = '*' + (en ? 'ADIS PROPOSAL ' : 'PROPUESTA ADIS ') + folio + '*\n';
+  txt += (en ? 'Client: ' : 'Cliente: ') + (prop.cliente || '-') + '\n';
+  if (prop.proyecto) txt += (en ? 'Project: ' : 'Proyecto: ') + prop.proyecto + '\n';
+  if (prop.ubicacion) txt += (en ? 'Location: ' : 'Ubicacion: ') + prop.ubicacion + '\n';
+  txt += (en ? 'Total investment: ' : 'Inversion total: ') + fmtMoney(t.total) + ' ' + prop.moneda + (t.iva > 0 ? (en ? ' (VAT included)' : ' (IVA incluido)') : '') + '\n';
+  txt += (en ? 'Valid for: ' : 'Vigencia: ') + (prop.vigencia || 30) + (en ? ' days\n\n' : ' dias\n\n');
+  txt += en
+    ? 'Attached is the full PDF proposal with details, photos and terms. I remain attentive to your comments!'
+    : 'Te adjunto la propuesta completa en PDF con el detalle, fotos y condiciones. Quedo atento(a) a tus comentarios!';
   // Hibrido: en movil el PDF va ADJUNTO en el menu Compartir (eliges WhatsApp -> contacto);
   // en computadora se descarga el PDF y se abre el chat directo al numero con el mensaje.
   const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);

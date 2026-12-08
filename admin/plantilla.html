@@ -222,6 +222,11 @@
       <div class="toolbar">
         <h2 style="margin:0;">📝 Cotizador · Propuesta de remodelación</h2>
         <span style="flex:1;"></span>
+        <span class="muted" style="font-size:0.72rem;">Idioma del documento:</span>
+        <div class="lang-toggle" role="group" aria-label="Idioma del documento">
+          <button type="button" id="pLangEs" class="on" onclick="setPropLang('ES')">🇲🇽 ES</button>
+          <button type="button" id="pLangEn" onclick="setPropLang('EN')">🇺🇸 EN</button>
+        </div>
         <button class="btn" onclick="newProposal()">🆕 Nueva</button>
         <button class="btn" onclick="descargarPDF()">⬇️ Descargar PDF</button>
         <button class="btn" onclick="printProposal()">🖨️ Imprimir</button>
@@ -265,6 +270,8 @@
               </div>
               <label>Descripción breve del proyecto</label>
               <textarea id="pDescripcion" rows="2" placeholder="Resumen de lo que se hará..." oninput="prop.descripcion=this.value;scheduleProp();"></textarea>
+              <label style="margin-top:0.35rem;">Descripción breve — inglés <span class="muted" style="font-weight:normal;">(opcional; se usa si el documento va en EN)</span></label>
+              <textarea id="pDescripcionEn" rows="2" placeholder="Brief project description (English)..." oninput="prop.descripcion_en=this.value;scheduleProp();"></textarea>
             </div>
           </details>
 
@@ -317,6 +324,8 @@
             <summary>05 · Especificaciones técnicas y notas</summary>
             <div class="sec-body">
               <textarea id="pEspec" rows="3" placeholder="Acabados, medidas, marcas, colores u observaciones relevantes para el cliente..." oninput="prop.especificaciones=this.value;scheduleProp();"></textarea>
+              <label style="margin-top:0.35rem;">Especificaciones — inglés <span class="muted" style="font-weight:normal;">(opcional; se usa si el documento va en EN)</span></label>
+              <textarea id="pEspecEn" rows="2" placeholder="Technical specifications (English)..." oninput="prop.especificaciones_en=this.value;scheduleProp();"></textarea>
             </div>
           </details>
 
@@ -329,6 +338,8 @@
               <input id="pTiempoEntrega" type="number" min="0" placeholder="Ej. 5" oninput="prop.tiempoEntrega=this.value;scheduleProp();">
               <label>Alcance y trabajos adicionales</label>
               <textarea id="pAlcanceExtra" rows="2" oninput="prop.alcanceExtra=this.value;scheduleProp();"></textarea>
+              <label style="margin-top:0.35rem;">Alcance — inglés <span class="muted" style="font-weight:normal;">(opcional; se usa si el documento va en EN)</span></label>
+              <textarea id="pAlcanceExtraEn" rows="2" placeholder="Scope & additional work (English)..." oninput="prop.alcanceExtra_en=this.value;scheduleProp();"></textarea>
               <label>Secciones del documento</label>
               <div class="radio-row" style="flex-wrap:wrap; gap:1.2rem;">
                 <label><input type="checkbox" id="pIncluirGarantia" checked onchange="prop.incluirGarantia=this.checked;scheduleProp();"> 07 Garantía</label>
