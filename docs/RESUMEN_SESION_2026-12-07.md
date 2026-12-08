@@ -6,6 +6,10 @@
 > Tests: **20/20** i18n (con traducción automática + revisión manual) ·
 > **27/27** regresión traspaso/filtros · **24** PASS precio final ·
 > PDF real EN generado · 0 errores JS.
+>
+> **Noche:** endpoint `traducir` desplegado y verificado end-to-end en
+> producción (commit `0a5659d`) + logo navideño en sitio, icono móvil y login
+> admin (commit `ea69cfe`).
 
 ---
 
@@ -144,6 +148,60 @@ Cadena final: backend Google → MyMemory → gtx directo → texto ES original.
 ## 7. DESPLIEGUE
 
 Solo frontend (Pages): con el push a `main` el workflow publica `public/`.
-**El backend NO cambió** — no requiere redeploy de Apps Script.
+~~**El backend NO cambió**~~ — **ACTUALIZACIÓN (noche, §8): el backend SÍ se
+redeployó con el endpoint `traducir` en producción.**
 Pendiente del dueño (heredados): rotar `ADMIN_CLAVE` (GUIA_DESPLIEGUE §2) y
 borrar el archivo «reparación» del editor de Apps Script.
+
+## 8. DESPLIEGUE DEL BACKEND — ENDPOINT `traducir` (noche del 07→08)
+
+Se pasó el endpoint `traducir` de la hoja de ruta (§6.1) a **producción**.
+Commit `0a5659d` (push a `main`).
+
+### Incidentes resueltos durante el deploy (orden real)
+1. **Error «could not save» al ejecutar `probarTraductor`**: la función se
+   había pegado rota en el editor — `encodeURIComponent` partido en dos líneas
+   (`encodeURICompone`/`nt`). Se corrigió la fuente en `core.gs`.
+2. **`UrlFetchApp.fetch` sin permiso**: falta el scope `script.external_request`.
+   Se habilitó el manifiesto (`appsscript.json`) en el proyecto con `oauthScopes`
+   (ojo: el scope de correo es `script.send_mail` con GUION BAJO; con puntos
+   Google responde 400 invalid_scope). Primera corrida autorizó el permiso.
+3. **gtx devuelve 429 desde Apps Script**: rate-limit del endpoint gratuito a
+   las IPs de Google. Se agregó **fallback a MyMemory dentro del backend**
+   (reintento gtx → MyMemory → ok:false), con `fuente` en la respuesta.
+4. **MyMemory: «Argumento no válido» en UrlFetchApp**: la pipe cruda de
+   `langpair=es|en` no es URL válida para UrlFetchApp (navegador/curl la
+   toleran). Fix: `langpair=es%7Cen`.
+5. Login bloqueado durante la depuración (rate-limit 5 intentos/10 min por
+   usuario): los intentos con curl fallaban por **codificación UTF-8 de la ñ**
+   en la clave; con Python (`ensure_ascii=False` + charset=utf-8) el login
+   pasó. Las credenciales y Script Properties siempre estuvieron bien.
+
+### Estado verificado (end-to-end contra la URL /exec)
+- Login: OK · `traducir`: OK vía MyMemory ("Kitchen remodel with WPC
+  wainscoting"), texto largo OK, texto vacío → `traduccion:''` seguro.
+- Diagnóstico temporal: `ok:false` incluye `detalle` con el error por
+  proveedor (gtx_1/gtx_2/mymemory) — quitar cuando ya no haga falta.
+- Manifiesto del proyecto: `oauthScopes` con spreadsheets/drive.file/
+  send_mail/external_request (solo vive en el proyecto de Apps Script).
+- Respaldo: `backups/apps_script_pre_traductor_20261207.gs`.
+
+## 9. LOGO NAVIDEÑO (misma noche)
+
+Commit `ea69cfe` (push a `main` → Pages publica solo `public/`).
+
+- `public/LOGO ADIS.png` (512px) y `.webp` (320px) reemplazados por la versión
+  navideña (`assets/logo de navidad.jpeg`, gorrito de Santa + guirnalda, fondo
+  negro que integra con el tema oscuro #0F0F0F del sitio). Al conservar el
+  nombre del archivo, **todas las páginas ES/EN, favicon, og:image y JSON-LD
+  quedaron navideños sin regenerar HTML**.
+- **Icono móvil**: no hay PWA ni manifest; el icono al guardar shortcut es el
+  mismo PNG — quedó navideño también.
+- Versión normal resguardada como `LOGO ADIS normal.png/.webp`: la usa el
+  **PDF de cotización** (`cotizador_pro.js`, documento formal). El **login del
+  panel admin** quedó navideño (a petición del dueño).
+- `admin/index.html` y `public/admin.html` reensamblados
+  (`50_BUILD/build_admin.py`).
+- **Reversión en enero**: restaurar los archivos `LOGO ADIS normal.*` sobre
+  `LOGO ADIS.png/.webp` (y revertir la línea del login en `plantilla.html` si
+  se quiere normal ahí también).
