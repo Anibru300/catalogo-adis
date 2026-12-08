@@ -110,22 +110,22 @@
   L1386, `aprobarQuote` L1405.
 - **Fotos**: `fileToDataURL` L1498, `setFotoProyecto` L1513, `setFotoProducto`
   L1527, `renderFotosGrid` L1533.
-- **Bilingüe ES/EN del documento (2026-12-01)**: toggle 🇲🇽ES/🇺🇸EN en el toolbar
-  (`setPropLang`/`pintaLangToggle_`) que fija `prop.idioma`. Todos los textos
-  fijos del documento salen del diccionario `PROP_I18N` vía `qpT()`
-  (`buildProposalHTML` bilingüe; listas paralelas `TIPOS_PROYECTO_EN`,
-  `GARANTIA_*_EN`, `LOGISTICA_EN`). Los textos libres tienen **gemelo opcional
-  `_en`** (`descripcion_en`, `especificaciones_en`, `alcanceExtra_en` — campos
-  nuevos en el formulario): si se llenan y el documento va en EN, se usan;
-  si no, sale el texto tal cual se escribió. Los defaults de `formaPago`/
-  `alcanceExtra` tienen versión EN (`DEF_FORMA_PAGO_EN`/`DEF_ALCANCE_EXTRA_EN`)
-  que se sustituye **solo si el campo sigue idéntico al default ES**.
-  El mensaje de WhatsApp también es bilingüe. **Persistencia**: `idioma` y los
-  `_en` viajan dentro del JSON `datos` de la fila (sin cambio de esquema
-  ENC_COTIZ); al cargar del historial (`propDesdeQuote` → `loadProposalFromQuote`
-  /`pdfDesdeHistorial`) el documento regenera en su idioma original. La UI del
-  formulario queda en español (el dueño captura en ES). El cotizador SIMPLE
-  (legado) sigue solo en ES.
+- **Bilingüe ES/EN del documento (2026-12-01, auto-traducción 2026-12-07)**:
+  toggle 🇲🇽ES/🇺🇸EN en el toolbar (`setPropLang`/`pintaLangToggle_`) que fija
+  `prop.idioma`. Textos fijos del documento del diccionario `PROP_I18N` vía
+  `qpT()` (listas paralelas `TIPOS_PROYECTO_EN`, `GARANTIA_*_EN`,
+  `LOGISTICA_EN`). **Los datos capturados en ES se traducen solos** al poner EN:
+  `traduceESEN_` (MyMemory gratis con `de=` para cuota 50k chars/día → gtx de
+  respaldo; sin red devuelve el ES original, jamás bloquea). Cache por campo
+  `{src,dst}` en `prop.traducciones` (persiste en `datos`): si el origen cambia
+  se invalida y re-traduce (debounce `programaRetraduccion_` desde
+  `scheduleProp`). Lecturas del documento: `txtDoc_(campo)` / `txtFotoDoc_`.
+  Nombres de persona (cliente/elaboró) NO se traducen. Los exports esperan las
+  traducciones (`aseguraTraducciones_` en descargarPDF/imprimir/WhatsApp/
+  pdfDesdeHistorial). Defaults `formaPago`/`alcanceExtra` con versión EN
+  (`DEF_*_EN`) si el campo sigue idéntico al default ES. Gemelo manual `_en`
+  (v1, 2026-12-07) sigue mandando si existe en datos viejos. La UI del
+  formulario queda 100% en español. Cotizador SIMPLE (legado) solo en ES.
 
 ## PERMISOS
 
@@ -140,7 +140,7 @@ por WhatsApp a terceros (es el propósito).
 | `admin/apps-script.gs` L79, L812–835, L1399–1473 | esquema + handlers |
 | `scripts/auditoria/test_cotizador_precio_final.py` | precio final único + IVA + fotos (suite vigente) |
 | `scripts/auditoria/test_pdf_historial.py` | PDF directo desde historial: botones, editor intacto (8/8) |
-| `scripts/auditoria/test_cotizador_i18n.py` | bilingüe ES/EN: toggle, gemelos _en, persistencia por folio (15/15) |
+| `scripts/auditoria/test_cotizador_i18n.py` | bilingüe ES/EN + auto-traducción: toggle, cache, persistencia, re-traducción (17/17) |
 | `scripts/auditoria/cap_cotizador_i18n.py` | capturas visuales ES/EN + PDF EN real en `screenshots/pdf_check/` |
 | `scripts/auditoria/harness_node/run_cotizador_fix.js` | re-guardar no duplica (sandbox Node) |
 | ~~`scripts/auditoria/test_flujo_cotizador.py`~~ | OBSOLETO 2026-11-07 (tabla de partidas eliminada) |

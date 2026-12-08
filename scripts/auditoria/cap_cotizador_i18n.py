@@ -77,10 +77,8 @@ with sync_playwright() as p:
     page.fill('#pArea', 'Muro principal de sala, 12 m²')
     page.fill('#pMateriales', 'Placa PVC mármol Carrara, zócalos WPC')
     page.fill('#pDescripcion', 'Instalación de panel decorativo con iluminación LED en muro principal.')
-    page.fill('#pDescripcionEn', 'Installation of decorative wall panel with LED lighting on the main wall.')
     page.fill('#pEspec', 'Acabado mate, rejuntes invisibles.')
-    page.fill('#pEspecEn', 'Matte finish, seamless joints.')
-    page.fill('#pAlcanceExtraEn', 'This proposal covers exclusively what is specified. Any additional work is quoted separately.')
+    # (traducción automática: ya no hay campos EN; el traductor gratuito hace el trabajo)
     page.evaluate('''() => { prop.tipos = [TIPOS_PROYECTO[5], TIPOS_PROYECTO[0]]; renderProposal(); }''')
     page.wait_for_timeout(400)
 

@@ -69,6 +69,80 @@ const PROP_I18N = {
 };
 function qpT(k){ const e = PROP_I18N[k]; if (!e) return k; return prop.idioma === 'EN' ? e.EN : e.ES; }
 
+/* ----- traducción automática ES→EN de los datos capturados (2026-12-07) -----
+   Solo afecta al DOCUMENTO (vista previa / PDF / imprimir / WhatsApp): la
+   captura sigue 100% en español. Cadena de traductores gratuitos SIN API key
+   (Google gtx → MyMemory); si no hay red, el texto sale en español — jamás
+   bloquea la cotización. Cada campo cachea {src,dst} en prop.traducciones
+   (persiste en el JSON 'datos'): si el texto origen cambia, el cache se
+   invalida solo y se retraduce. Los nombres de persona (cliente/elaboró) NO
+   se traducen. */
+const CAMPOS_TRADUCIBLES_ = ['proyecto','ubicacion','otroTipo','area','materiales','descripcion','especificaciones'];
+async function traduceESEN_(texto){
+  const q = encodeURIComponent(texto);
+  // MyMemory primero: SÍ permite CORS desde navegador; 'de' (email valido) sube
+  // la cuota anonima de 5,000 a 50,000 chars/dia. gtx (Google) de respaldo:
+  // mejor calidad, pero bloquea CORS en fetch de pagina (solo util si lo permite).
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?q=' + q + '&langpair=es|en&de=adis.remodelacion@gmail.com');
+    if (r.ok) {
+      const d = await r.json();
+      const t = d && d.responseData && d.responseData.translatedText;
+      if (t && !d.quotaFinished) return t;
+    }
+  } catch (e) {}
+  try {
+    const r2 = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=en&dt=t&q=' + q);
+    if (r2.ok) {
+      const d2 = await r2.json();
+      const t2 = (d2 && d2[0] ? d2[0] : []).map(x => x && x[0]).join('');
+      if (t2) return t2;
+    }
+  } catch (e) {}
+  return texto;
+}
+function txtDoc_(campo){
+  const valor = String(prop[campo] == null ? '' : prop[campo]);
+  if (prop.idioma !== 'EN' || !valor) return valor;
+  const twin = prop[campo + '_en']; // compat: gemelo manual de la v1 (2026-12-07)
+  if (twin) return twin;
+  const c = (prop.traducciones || {})[campo];
+  return (c && c.src === valor) ? c.dst : valor; // sin traducir aun: sale ES
+}
+function txtFotoDoc_(f, i){
+  const valor = (f && f.desc) || '';
+  if (prop.idioma !== 'EN' || !valor) return valor;
+  const c = (prop.traducciones || {})['fotoDesc' + i];
+  return (c && c.src === valor) ? c.dst : valor;
+}
+let __trCola = Promise.resolve();
+function aseguraTraducciones_(){
+  if (prop.idioma !== 'EN') return Promise.resolve();
+  const ref = prop;
+  const pend = [];
+  const add = (campo, valor) => {
+    valor = String(valor == null ? '' : valor).trim();
+    if (!valor || ref[campo + '_en']) return;
+    const c = (ref.traducciones || {})[campo];
+    if (!(c && c.src === valor)) pend.push([campo, valor]);
+  };
+  CAMPOS_TRADUCIBLES_.forEach(c => add(c, ref[c]));
+  if (ref.formaPago && ref.formaPago !== DEF_FORMA_PAGO) add('formaPago', ref.formaPago);
+  if (ref.alcanceExtra && ref.alcanceExtra !== DEF_ALCANCE_EXTRA) add('alcanceExtra', ref.alcanceExtra);
+  (ref.fotos || []).forEach((f, i) => add('fotoDesc' + i, f && f.desc));
+  if (!pend.length) return Promise.resolve();
+  __trCola = __trCola.then(async () => {
+    for (const p of pend) {
+      const dst = await traduceESEN_(p[1]);
+      if (prop !== ref) continue; // el editor cambio mientras traducia
+      if (!ref.traducciones) ref.traducciones = {};
+      ref.traducciones[p[0]] = { src: p[1], dst: dst };
+      schedulePropDraft(); renderProposal();
+    }
+  });
+  return __trCola;
+}
+
 function defaultProp(){
   return { folio:'', savedFolio:'', savedId:'', fecha:new Date().toISOString().slice(0,10), cliente:'', telefono:'', proyecto:'', ubicacion:'',
     elaboro:'Josías Espinoza · Gerente', vigencia:30, idioma:'ES',
@@ -79,12 +153,13 @@ function defaultProp(){
     especificaciones:'', especificaciones_en:'',
     formaPago: DEF_FORMA_PAGO,
     tiempoEntrega:'', alcanceExtra: DEF_ALCANCE_EXTRA, alcanceExtra_en:'',
-    incluirGarantia:true, incluirLogistica:true, incluirAceptacion:true };
+    incluirGarantia:true, incluirLogistica:true, incluirAceptacion:true, traducciones:{} };
 }
 function setPropLang(l){
   prop.idioma = (l === 'EN') ? 'EN' : 'ES';
   pintaLangToggle_();
   renderProposal(); schedulePropDraft();
+  aseguraTraducciones_(); // traduce los datos capturados y re-renderiza al llegar
 }
 function pintaLangToggle_(){
   const es = $('pLangEs'), en = $('pLangEn');
@@ -127,7 +202,14 @@ function avisoQuotaDraft_(){
   __quotaAvisado = true;
   notice('⚠️ El borrador local no se pudo guardar (las fotos pesan demasiado). Descarga el PDF como respaldo.', false);
 }
-function scheduleProp(){ schedulePropDraft(); renderProposal(); }
+let __trTimer = null;
+// En EN, si el usuario edita un texto ya traducido, el cache queda invalido
+// (src no coincide); este debounce dispara la re-traduccion sin saturar teclas.
+function programaRetraduccion_(){
+  clearTimeout(__trTimer);
+  __trTimer = setTimeout(() => { __trTimer = null; aseguraTraducciones_(); }, 600);
+}
+function scheduleProp(){ schedulePropDraft(); renderProposal(); programaRetraduccion_(); }
 function schedulePropDraft(){
   clearTimeout(propTimer);
   propTimer = setTimeout(()=>{ try { localStorage.setItem('adis_prop_draft', JSON.stringify(prop)); } catch (e) { avisoQuotaDraft_(); } }, 400);
@@ -341,18 +423,20 @@ function qpFolio(){ return prop.savedFolio || 'ADIS-'+(prop.fecha?String(new Dat
 function buildProposalHTML(){
   const t = calcTotals();
   const en = prop.idioma === 'EN';
-  // Textos libres: gemelo EN opcional; si no hay gemelo, sale el texto tal cual se escribio
-  const descripcionDoc = en && prop.descripcion_en ? prop.descripcion_en : prop.descripcion;
-  const especDoc = en && prop.especificaciones_en ? prop.especificaciones_en : prop.especificaciones;
-  const alcanceDoc = en && prop.alcanceExtra_en ? prop.alcanceExtra_en : prop.alcanceExtra;
-  // Defaults traducidos: solo si el campo sigue EXACTAMENTE con el texto default ES
-  const pagoDoc = en && prop.formaPago === DEF_FORMA_PAGO ? DEF_FORMA_PAGO_EN : prop.formaPago;
+  // Textos libres: traduccion automatica cacheada (prop.traducciones); mientras
+  // llega (o sin red), sale el texto ES original. Gemelo manual _en (v1) manda si existe.
+  const descripcionDoc = txtDoc_('descripcion');
+  const especDoc = txtDoc_('especificaciones');
+  // Defaults traducidos: solo si el campo sigue EXACTAMENTE con el texto default ES;
+  // si el dueño lo personalizó, pasa por la traducción automática como cualquier texto.
+  const pagoDoc = en ? (prop.formaPago === DEF_FORMA_PAGO ? DEF_FORMA_PAGO_EN : txtDoc_('formaPago')) : prop.formaPago;
+  const alcanceDoc = en ? (prop.alcanceExtra === DEF_ALCANCE_EXTRA ? DEF_ALCANCE_EXTRA_EN : txtDoc_('alcanceExtra')) : prop.alcanceExtra;
   const coberturaDoc = en ? GARANTIA_COBERTURA_EN : GARANTIA_COBERTURA;
   const noCubreDoc = en ? GARANTIA_NO_CUBRE_EN : GARANTIA_NO_CUBRE;
   const logisticaDoc = en ? LOGISTICA_EN : LOGISTICA;
   const tiposDoc = en ? TIPOS_PROYECTO_EN : TIPOS_PROYECTO;
   const checks = TIPOS_PROYECTO.map((tp, i) => '<span class="'+(prop.tipos.indexOf(tp)!==-1?'on':'')+'">'+esc(tiposDoc[i])+'</span>').join('');
-  const fotosLlenas = prop.fotos.filter(f => f.data);
+  const fotosLlenas = prop.fotos.map((f, i) => ({ f: f, i: i })).filter(x => x.f && x.f.data);
   migraFotosProyecto_();
   const fotosProy = prop.fotosProyecto.filter(f => f.data);
   let h = '<div class="qp">';
@@ -365,8 +449,8 @@ function buildProposalHTML(){
   h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec01'))+'</div>' +
     '<table class="qp-table qp-kv"><tbody>' +
     '<tr><td>'+esc(qpT('cliente'))+'</td><td>'+esc(prop.cliente)+'</td></tr>' +
-    '<tr><td>'+esc(qpT('proyecto'))+'</td><td>'+esc(prop.proyecto)+'</td></tr>' +
-    '<tr><td>'+esc(qpT('ubicacion'))+'</td><td>'+esc(prop.ubicacion)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('proyecto'))+'</td><td>'+esc(txtDoc_('proyecto'))+'</td></tr>' +
+    '<tr><td>'+esc(qpT('ubicacion'))+'</td><td>'+esc(txtDoc_('ubicacion'))+'</td></tr>' +
     '<tr><td>'+esc(qpT('vigencia'))+'</td><td>'+esc(String(prop.vigencia||30))+' '+esc(qpT('diasNat'))+'</td></tr>' +
     '<tr><td>'+esc(qpT('elaboro'))+'</td><td>'+esc(prop.elaboro)+'</td></tr>' +
     '</tbody></table></div>';
@@ -376,10 +460,10 @@ function buildProposalHTML(){
       ? '<div class="qp-fotos">' + fotosProy.map(f => '<div class="qp-foto"><img src="'+f.data+'" alt="Proyecto"></div>').join('') + '</div>'
       : '<div class="qp-photo-box">'+esc(qpT('fotoBox'))+'<br><span style="font-size:0.55rem;">'+esc(qpT('fotoBoxHint'))+'</span></div>') +
     '<div class="qp-checks">'+checks+'</div>' +
-    (prop.otroTipo ? '<div style="font-size:0.64rem; color:#333; margin:0.15rem 0;">'+esc(qpT('otro'))+' <b>'+esc(prop.otroTipo)+'</b></div>' : '') +
+    (prop.otroTipo ? '<div style="font-size:0.64rem; color:#333; margin:0.15rem 0;">'+esc(qpT('otro'))+' <b>'+esc(txtDoc_('otroTipo'))+'</b></div>' : '') +
     '<table class="qp-table qp-kv"><tbody>' +
-    '<tr><td>'+esc(qpT('area'))+'</td><td>'+esc(prop.area)+'</td></tr>' +
-    '<tr><td>'+esc(qpT('materiales'))+'</td><td>'+esc(prop.materiales)+'</td></tr>' +
+    '<tr><td>'+esc(qpT('area'))+'</td><td>'+esc(txtDoc_('area'))+'</td></tr>' +
+    '<tr><td>'+esc(qpT('materiales'))+'</td><td>'+esc(txtDoc_('materiales'))+'</td></tr>' +
     '<tr><td>'+esc(qpT('descBreve'))+'</td><td>'+esc(descripcionDoc)+'</td></tr>' +
     '</tbody></table></div>';
 
@@ -399,7 +483,7 @@ function buildProposalHTML(){
 
   h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec04'))+'</div>' +
     (fotosLlenas.length
-      ? '<div class="qp-fotos">' + fotosLlenas.map(f => '<div class="qp-foto"><img src="'+f.data+'" alt=""><p>'+esc(f.desc)+'</p></div>').join('') + '</div>'
+      ? '<div class="qp-fotos">' + fotosLlenas.map(x => '<div class="qp-foto"><img src="'+x.f.data+'" alt=""><p>'+esc(txtFotoDoc_(x.f, x.i))+'</p></div>').join('') + '</div>'
       : '<div class="qp-photo-box">'+esc(qpT('fotosVacio'))+'</div>') + '</div>';
 
   h += '<div class="qp-sec"><div class="qp-sec-t">'+esc(qpT('sec05'))+'</div>' +
@@ -499,6 +583,7 @@ async function descargarPDF(){
   if (!(parseFloat(prop.precioFinal) > 0) && !calcTotals().total) { notice('Escribe el precio final de la cotización (sección 03) antes de descargar.', false); return; }
   try {
     notice('Generando PDF…');
+    await aseguraTraducciones_(); // el PDF sale completo en EN (espera las traducciones)
     await cargarPdfLibs();
     const doc = await buildProposalPDF();
     const folio = prop.savedFolio || qpFolio();
@@ -506,9 +591,10 @@ async function descargarPDF(){
     notice('PDF descargado.', true);
   } catch (e) { notice('No se pudo generar el PDF (revisa tu conexión).', false); logCliente('error','pdf_cotizador', String((e && e.message) || e).slice(0, 150)); }
 }
-function printProposal(){
+async function printProposal(){
   syncFormToProp();
   if (!(parseFloat(prop.precioFinal) > 0) && !calcTotals().total) { notice('Escribe el precio final de la cotización (sección 03) antes de imprimir.', false); return; }
+  await aseguraTraducciones_();
   $('printArea').innerHTML = buildProposalHTML();
   document.body.classList.add('imprimiendo');
   const limpiar = ()=>document.body.classList.remove('imprimiendo');
@@ -661,10 +747,11 @@ async function sendProposalWhatsApp(){
   const dest = waNum(prop.telefono) || CONFIG.WHATSAPP;
   const folio = prop.savedFolio || qpFolio();
   const en = prop.idioma === 'EN';
+  await aseguraTraducciones_();
   let txt = '*' + (en ? 'ADIS PROPOSAL ' : 'PROPUESTA ADIS ') + folio + '*\n';
   txt += (en ? 'Client: ' : 'Cliente: ') + (prop.cliente || '-') + '\n';
-  if (prop.proyecto) txt += (en ? 'Project: ' : 'Proyecto: ') + prop.proyecto + '\n';
-  if (prop.ubicacion) txt += (en ? 'Location: ' : 'Ubicacion: ') + prop.ubicacion + '\n';
+  if (prop.proyecto) txt += (en ? 'Project: ' : 'Proyecto: ') + txtDoc_('proyecto') + '\n';
+  if (prop.ubicacion) txt += (en ? 'Location: ' : 'Ubicacion: ') + txtDoc_('ubicacion') + '\n';
   txt += (en ? 'Total investment: ' : 'Inversion total: ') + fmtMoney(t.total) + ' ' + prop.moneda + (t.iva > 0 ? (en ? ' (VAT included)' : ' (IVA incluido)') : '') + '\n';
   txt += (en ? 'Valid for: ' : 'Vigencia: ') + (prop.vigencia || 30) + (en ? ' days\n\n' : ' dias\n\n');
   txt += en
@@ -746,6 +833,7 @@ async function pdfDesdeHistorial(rev, modo){
     if (!nueva) throw new Error('sin datos');
     prop = nueva;
     if (!(parseFloat(prop.precioFinal) > 0) && !calcTotals().total) throw new Error('sin total');
+    await aseguraTraducciones_(); // el PDF del historial sale en EN completo
     await cargarPdfLibs();
     const doc = await buildProposalPDF();
     if (modo === 'ver') {

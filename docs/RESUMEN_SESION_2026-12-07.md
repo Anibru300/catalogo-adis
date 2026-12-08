@@ -74,7 +74,42 @@ original de la cotización. La UI del formulario sigue en español.
 - La primera vez que se ponga EN conviene revisar los textos default EN
   (garantía/logística) por si el dueño quiere ajustar el tono.
 
-## 5. DESPLIEGUE
+## 5. MEJORA EN CALIENTE — TRADUCCIÓN AUTOMÁTICA (misma noche)
+
+Tras probarlo, el dueño pidió que al darle clic a EN **los datos capturados en
+español también se traduzcan solos** (nombre del proyecto, descripciones,
+materiales…), que la edición posterior refleje el idioma original guardado, y
+que **la captura se quede 100% en español** (sin campos «— inglés»: se
+quitaron) — únicamente el visualizador/exportación cambia de idioma.
+
+### Implementación
+- `traduceESEN_()`: MyMemory (gratis, SÍ con CORS; `de=adis.remodelacion@gmail.com`
+  sube la cuota a 50k chars/día) → gtx de Google de respaldo (mejor calidad
+  pero **bloquea CORS en fetch de página** — verificado con curl vs Playwright).
+  Sin red: devuelve el ES original; jamás bloquea la cotización.
+- Cache `{src,dst}` por campo en `prop.traducciones` (persiste en `datos`):
+  regenerar PDF del historial **no vuelve a llamar al traductor** (0 llamadas,
+  verificado en test). Si el texto origen cambia → cache inválido →
+  re-traducción con debounce 600 ms (`programaRetraduccion_` desde `scheduleProp`).
+- Se traducen: proyecto, ubicación, otro tipo, área, materiales, descripción,
+  especificaciones, formaPago/alcanceExtra personalizados y leyendas de fotos.
+  **Nombres de persona (cliente/elaboró) NO se traducen.**
+- Los exports **esperan** las traducciones: `aseguraTraducciones_()` en
+  `descargarPDF`, `printProposal`, `sendProposalWhatsApp` y `pdfDesdeHistorial`
+  (la cola `__trCola` serializa y cancela si el editor cambió de prop).
+
+### Verificación
+- `test_cotizador_i18n.py` reescrito — **17/17 PASS** (traductores simulados
+  con page.route): A4 traduce datos capturados, A5 captura intacta en ES y sin
+  campos EN, B2 cache persistido, B6 0 llamadas al traductor al reabrir,
+  B7 editar re-traduce, 0 errores JS.
+- Regresiones: traspaso 27/27 · precio final 24 PASS.
+- **Real con red**: PDF EN con "Kitchen remodeling", "Carrara marble PVC
+  panel, WPC baseboards", "Matte finish, invisible grout lines." — todo
+  traducido por MyMemory; captura intacta en español; 0 errores JS
+  (`screenshots/pdf_check/cot_i18n_propuesta_en.pdf`).
+
+## 6. DESPLIEGUE
 
 Solo frontend (Pages): con el push a `main` el workflow publica `public/`.
 **El backend NO cambió** — no requiere redeploy de Apps Script.
