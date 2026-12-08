@@ -204,4 +204,83 @@ Commit `ea69cfe` (push a `main` → Pages publica solo `public/`).
   (`50_BUILD/build_admin.py`).
 - **Reversión en enero**: restaurar los archivos `LOGO ADIS normal.*` sobre
   `LOGO ADIS.png/.webp` (y revertir la línea del login en `plantilla.html` si
-  se quiere normal ahí también).
+  se quiere normal ahí también). Ver §10.
+
+## 10. PLAYBOOK — CÓMO LO HICIMOS Y CÓMO REVERTIR
+
+### 10.1 Qué se logró hoy (checklist)
+| # | Logro | Commit | Dónde se ve |
+|---|-------|--------|-------------|
+| 1 | Cotizador bilingüe ES/EN (mañana) | anteriores | Panel admin → Cotizador, toggle 🇲🇽/🇺🇸 |
+| 2 | Traducción automática de datos capturados | anteriores | Al poner EN se traduce solo (MyMemory) |
+| 3 | Revisión manual de traducción 🧐 | anteriores | Botón en el Cotizador (solo en EN) |
+| 4 | **Endpoint `traducir` en el backend** | `0a5659d` | Cadena: backend Google → MyMemory → gtx directo → ES original |
+| 5 | **Logo navideño** | `ea69cfe` | Sitio web, icono móvil, login admin |
+| 6 | PDF de cotización con logo normal | — | Documento formal, sin gorrito de Santa |
+
+### 10.2 Cómo está montado el traductor (para no perder el hilo)
+```
+Frontend cotizador (cotizador_pro.js)
+  └─ POST {tipo:'traducir', token, texto}
+       └─ Apps Script: doPost → 'traducir' (core.gs, línea ~1228)
+            ├─ intento 1: gtx de Google  ──► 429 típico desde IPs de Google
+            ├─ reintento gtx tras 800 ms
+            └─ fallback: MyMemory (langpair=es%7Cen — la pipe VA CODIFICADA)
+                 └─ éxito → {ok:true, traduccion, fuente:'mymemory'}
+       └─ si ok:false → el frontend cae a su propio MyMemory/gtx (capa extra)
+```
+Textos que NO se traducen: nombres de persona (cliente/elaboró).
+
+### 10.3 Cómo redeployar el backend (procedimiento estándar)
+1. Editar la fuente en `00_CORE/backend/core.gs` (NUNCA solo el artefacto).
+2. `python 50_BUILD/concat_backend.py` → regenera `admin/apps-script.gs`.
+   Validar: `node --check` copiando el .gs a .js.
+3. Copiar TODO `admin/apps-script.gs` y pegarlo en el editor de Apps Script
+   (borrar lo anterior), Ctrl+S hasta que diga «Guardado».
+4. Implementar → Administrar implementaciones → ✏️ → **Nueva versión** →
+   Implementar (así la URL /exec NO cambia).
+5. Si el código nuevo usa un permiso nuevo (p.ej. `UrlFetchApp`), la primera
+   ejecución pedirá autorización: Revisar permisos → cuenta → Configuración
+   avanzada → «Ir a... (no seguro)» → Permitir.
+6. Verificar: correr `probarTraductor` del editor y leer la hoja `Log`
+   (pestaña de la SPREADSHEET, no del editor); o probar el endpoint con login
+   + POST `traducir` (script Python con UTF-8 limpio, ver §8 incidente 5).
+
+### 10.4 CÓMO DEVOLVER EL LOGO NORMAL EN ENERO
+
+**Sitio web + icono móvil** (desde la raíz del repo, Git Bash):
+```bash
+cd "C:\Users\Carlos\Desktop\Adis Diseño plataforma"
+# 1. Restaurar los dos archivos que el sitio referencia
+cp "public/LOGO ADIS normal.png"  "public/LOGO ADIS.png"
+cp "public/LOGO ADIS normal.webp" "public/LOGO ADIS.webp"
+# 2. (Opcional, recomendado) quitar la versión navideña del repo
+git rm "assets/logo de navidad.jpeg"
+# 3. Publicar: el workflow de GitHub Pages publica solo public/ al hacer push
+git add -A && git commit -m "revert: logo normal (fin de temporada navideña)"
+git push
+```
+Con eso, TODAS las páginas ES/EN, favicon, og:image, JSON-LD y el icono de
+shortcut móvil vuelven a lo normal — **sin regenerar ningún HTML** (las
+páginas referencian el archivo por nombre).
+
+**Login del panel admin** (si también se quiere normal):
+- `admin/plantilla.html` línea 19: cambiar `LOGO%20ADIS.webp` →
+  `LOGO%20ADIS%20normal.webp` (y el fallback `.png` → `LOGO%20ADIS%20normal.png`)
+- Reensamblar: `python 50_BUILD/build_admin.py` → copia `admin/index.html` a
+  `public/admin.html` → commit + push.
+
+**PDF de cotización**: ya usa el logo normal (`LOGO ADIS normal.*` en
+`cotizador_pro.js`) — no tocar.
+
+**Para la próxima temporada**: el archivo original sigue en
+`assets/logo de navidad.jpeg` en el historial de git (commit `ea69cfe`) aunque
+se borre de la rama — recuperar con `git show ea69cfe:"assets/logo de navidad.jpeg" > "logo de navidad.jpeg"`.
+
+### 10.5 Pendientes heredados (no olvidar)
+- Rotar `ADMIN_CLAVE` periódicamente (GUIA_DESPLIEGUE §2); está en Script
+  Properties del proyecto — nunca en el repo.
+- Quitar el diagnóstico temporal del endpoint `traducir`
+  (`detalle: {gtx_1, gtx_2, mymemory}` en el `ok:false`) cuando el endpoint
+  lleve un tiempo estable.
+- Borrar del editor de Apps Script cualquier archivo temporal de «reparación».
