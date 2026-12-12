@@ -84,11 +84,12 @@ proyecto propio, no un tercero.
 
 - **Credenciales:** fail-closed en Script Properties (sin fallback en código);
   rotación de `ADMIN_CLAVE` **completada** (confirmado por el dueño 2026-12-11).
-- **Último despliegue conocido en producción:** 2026-12-07/08 (endpoint `traducir`
-  con proxy Google → MyMemory, permiso `script.external_request` ya autorizado).
-- **Pendiente de pegar/redeployar (cambio del 2026-12-11):** `admin/apps-script.gs`
-  regenerado con la limpieza de `traducir` (sin `detalle` de diagnóstico en la
-  respuesta; registra `traducir_error` en Log) y sin el handler one-time
-  `reparar_esquema`. No usa permisos nuevos ni cambia esquema de hojas.
-- Tras pegar y crear **Nueva versión**, borrar del editor cualquier archivo suelto
-  de «reparación»/«backfill» de sesiones anteriores y correr §4.
+- **Último despliegue en producción: 2026-12-11 (noche)** — incluye `traducir`
+  (proxy Google → MyMemory) **ya sin diagnóstico temporal** (`detalle` retirado;
+  registra `traducir_error` en Log) y **sin** el handler one-time `reparar_esquema`.
+  El dueño pegó `admin/apps-script.gs`, creó **Nueva versión** (misma URL) y borró
+  el archivo temporal de reparación del editor.
+- **Verificación post-despliegue superada (2026-12-11):** `test_fase0_regresion.py`
+  19/19 · `test_control_ie.py --api` 9/9 · `test_traspaso_api.py` 22/22 ·
+  `test_gasto_proveedor_api.py` 7/7 · `auditoria_pdf_historial_prod.py` PASS.
+  **El backend desplegado está 100 % al día con `core.gs` + `analitica.gs`.**

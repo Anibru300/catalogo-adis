@@ -11,9 +11,18 @@
 > endpoint one-time `reparar_esquema`) y documentación actualizada con la
 > **rotación de `ADMIN_CLAVE` marcada como realizada**.
 >
+> **ESTADO AL CIERRE DEL DÍA: 100 % DESPLEGADO Y PROBADO POR EL DUEÑO.**
+> Commit `445a04f` en `main` (GitHub Pages en vivo). El dueño pegó
+> `admin/apps-script.gs`, creó **Nueva versión** (misma URL) y borró el archivo
+> temporal del editor; se verificó en vivo (login OK, `reparar_esquema` retirado,
+> `traducir` limpio, Control I/E 9/9, Traspaso 22/22, Gasto+Proveedor 7/7).
+> **Prueba real en el celular del dueño: ✅ "Todo funcionó bien, las navegaciones
+> correctas y hasta cierto punto es intuitiva".**
+>
 > Pruebas: **39/39** móvil+PWA · **20/20** cotizador i18n · **27/27** traspaso ·
 > **21/21** movimientos · **12/12** kardex · **10/10** datalist · **19/19**
-> regresión en vivo (solo lectura) · Node **40/40 + 28/28 + 11/11** · 0 errores JS.
+> regresión en vivo · **9/9** Control I/E en vivo · **22/22** traspaso en vivo ·
+> **7/7** gasto+proveedor en vivo · Node **40/40 + 28/28 + 11/11** · 0 errores JS.
 
 ---
 
@@ -150,6 +159,12 @@ Cambios aplicados (todo en fuentes modulares; escritorio >1220 px intacto):
      se movió a `ARCHIVO_ADIS/scripts_oneoff/reparar_esquema.py` con nota de retiro.
   3. Se conservan `autorizarDrive()`, `probarTraductor()` y `admin_purge` intactos.
   - Sin cambios de esquema en Sheets ni permisos OAuth nuevos.
+- **✅ DESPLEGADO Y VERIFICADO EN PRODUCCIÓN (noche del 2026-12-11):** el dueño
+  pegó `admin/apps-script.gs`, publicó **Nueva versión** y eliminó el archivo
+  suelto de reparación del editor. Verificado contra la URL `/exec` en vivo:
+  login OK, `reparar_esquema` → `TIPO_DESCONOCIDO`, `traducir` OK sin `detalle`,
+  `test_fase0_regresion.py` 19/19, `test_control_ie.py --api` 9/9,
+  `test_traspaso_api.py` 22/22 y `test_gasto_proveedor_api.py` 7/7.
 
 ---
 
@@ -184,46 +199,58 @@ Cambios aplicados (todo en fuentes modulares; escritorio >1220 px intacto):
 
 ---
 
-## 7. PUESTA EN MARCHA — GUÍA DE 3 PASOS PARA EL DUEÑO
+## 7. PUESTA EN MARCHA — CHECKLIST FINAL (TODO COMPLETADO ✅)
 
-### Paso 1 — Aplicar la limpieza en Apps Script (5 min, opcional pero recomendado)
-> El panel nuevo **ya funciona con el backend que está en línea** (verificado
-> 19/19). Este paso solo quita el código temporal de diagnóstico y reparación.
-1. Abre tu hoja de Google → **Extensiones → Apps Script**.
-2. En la barra lateral izquierda, si ves algún archivo suelto llamado
-   **«reparacion»**, **«reparar_ventas»** o **«backfill…»** (de finales de
-   noviembre), bórralo con el menú ⋮ → **Eliminar**.
-3. Abre `Código.gs`, borra todo su contenido y pega **todo** el contenido del
-   archivo `admin/apps-script.gs` del proyecto. Guarda (💾).
-4. **Implementar → Administrar implementaciones → ✏️ (lápiz) → Versión: Nueva
-   versión → Implementar.** (Nunca "Nueva implementación", para que la URL no cambie.)
+- [x] **Paso 1 — Limpieza en Apps Script:** código pegado, **Nueva versión**
+  publicada (misma URL `/exec`) y archivo temporal «reparación» borrado del
+  editor. Verificado en vivo (ver §4 y §6).
+- [x] **Paso 2 — Publicar el panel en internet:** commit `445a04f` pusheado a
+  `main`; GitHub Pages sirviendo `admin.html`, `manifest-admin.webmanifest`,
+  `admin-sw.js` e `icons/` (HTTP 200) y auditoría en vivo `AUDITORIA PASS`.
+- [x] **Paso 3 — Instalar y probar en el celular:** probado por el dueño el
+  2026-12-11. Navegación e instalación funcionando correctamente.
 
-### Paso 2 — Publicar el panel nuevo en internet
-- Se hace con `git push origin main` (GitHub Pages publica `public/` en ~1 min).
-- *Pendiente de confirmación del dueño para hacer commit y push.*
-
-### Paso 3 — Instalar la app en tu celular
-1. Desde el celular, abre **`https://xn--adis-diseo-19a.com/admin.html`**.
-2. Entra con tu **usuario y contraseña**.
-3. Abajo aparecerá la tarjeta **"📱 Lleva tu negocio en el bolsillo"**:
-   - **En Android (Chrome):** toca **[📲 Instalar aplicación]** → **Instalar**.
-   - **En iPhone (Safari):** toca **[📲 Ver cómo instalar (2 pasos)]** → en Safari
-     pulsa **Compartir ⎋ → "Agregar a pantalla de inicio" → Agregar**.
-4. Listo: tendrás el ícono dorado de **Panel ADIS** en tu pantalla de inicio.
-   Ábrelo desde ahí para capturar con la barra inferior (**Resumen · Gastos ·
-   ＋ Capturar · Cotizar · Menú**). Si algún día cierras el aviso sin instalar,
-   el botón queda guardado en la pestaña **Ayuda**.
+### Cómo usarla a diario (referencia rápida para el dueño)
+1. Abrir el ícono **Panel ADIS** en la pantalla de inicio del celular (o entrar a
+   `https://xn--adis-diseo-19a.com/admin.html`).
+2. Usar la barra inferior: **Resumen · Gastos · ＋ Capturar · Cotizar · Menú**.
+3. Si cierra el aviso de instalación en otro dispositivo, el botón **Instalar
+   aplicación** queda disponible en la pestaña **Ayuda**.
 
 ---
 
-## 8. PENDIENTES QUE QUEDAN (para próximas etapas)
+## 8. ¿DÓNDE NOS QUEDAMOS Y POR DÓNDE CONTINUAR MAÑANA (2026-12-12)
 
-1. **Revertir el logo navideño del sitio público en enero** (playbook en
-   `RESUMEN_SESION_2026-12-07.md` §10.4; el ícono de la app ya usa el logo normal).
-2. **Fotos de cotizaciones en Drive:** hoy las fotos del Cotizador se guardan en
-   el navegador donde se crearon; si abres el historial desde otro dispositivo,
-   el PDF sale sin fotos. Subirlas a Drive es la siguiente mejora recomendada
-   para trabajar 100 % cruzado entre celular y computadora.
-3. (Opcional) Regenerar catálogos PDF del sitio público con datos actuales y
-   revisar el tono de los textos por defecto EN del Cotizador antes de la primera
-   propuesta formal en inglés.
+**Punto de partida:** plataforma estable, repo limpio y al día con `main`, backend
+en producción = `admin/apps-script.gs` del repo, y app móvil en uso por el dueño.
+**No hay ningún despliegue ni corrección urgente pendiente.**
+
+### Prioridad sugerida para retomar
+
+1. **Escuchar el uso real del dueño en el celular (primero):**
+   - El dueño comentó que es *"hasta cierto punto intuitiva"*: en la próxima
+     sesión conviene preguntarle **qué paso le resultó menos claro** al capturar
+     un gasto, una venta o una cotización desde el teléfono, y pulir ese flujo
+     específico (textos, orden de campos o atajos) antes de agregar cosas nuevas.
+2. **Fotos de cotizaciones en Google Drive (siguiente mejora funcional recomendada):**
+   - **Situación actual:** al guardar una cotización, `quote` guarda `datos` JSON
+     en Sheets **sin fotos** (límite de 50k caracteres por celda). Las fotos solo
+     viven en `localStorage` (`adis_prop_draft`) del navegador que las creó. Si el
+     dueño cotiza con fotos en el celular y abre el historial en la computadora
+     (o al revés), el PDF del historial sale **sin fotos**.
+   - **Objetivo:** reutilizar el patrón de `upload_foto` (Drive, carpeta propia
+     `ADIS FOTOS COTIZACIONES`), guardar las URLs en `datos.fotos` al hacer
+     `saveProposal()`, y que `pdfDesdeHistorial()` / `loadProposalFromQuote()`
+     carguen esas URLs en cualquier dispositivo (con compresión 1280 px previa y
+     respaldo local si falla la red).
+   - **Nota técnica:** revisar `04_COTIZADOR/admin/cotizador_pro.js`
+     (`fileToDataURL`, `saveProposal`, `pdfDesdeHistorial`, `aseguraTraducciones_`)
+     y `00_CORE/backend/core.gs` (`upload_foto`, handler `quote`).
+3. **Tareas de mantenimiento con fecha u opcionales (sin prisa):**
+   - **Enero 2027:** revertir el logo navideño del sitio público al normal
+     (paso a paso listo en `RESUMEN_SESION_2026-12-07.md` §10.4). El ícono de la
+     app y el PDF de cotización **ya usan el logo normal**, no requieren cambio.
+   - **Cotizador EN:** revisar el tono de los textos por defecto en inglés
+     (garantía / logística) antes de enviar la primera propuesta formal a USA.
+   - **Opcional:** regenerar los catálogos PDF del sitio público desde los datos
+     actuales.
