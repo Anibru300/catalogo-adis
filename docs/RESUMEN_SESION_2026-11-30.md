@@ -155,8 +155,8 @@ hay nada pendiente de cobro**.
 
 ## 8. PENDIENTES HEREDADOS (lo que queda)
 
-1. 🔴 **Rotar `ADMIN_CLAVE`**: código ya listo (fail-closed, commit `52af429`);
-   falta que el dueño cree las Script Properties con la clave nueva + actualice
-   `60_DATA/credenciales.local.json` + redeploy. Pasos en `00_CORE/backend/GUIA_DESPLIEGUE.md` §2.
+1. ~~🔴 **Rotar `ADMIN_CLAVE`**~~ ✅ **REALIZADO** (confirmado por el dueño el
+   2026-12-11): Script Properties con clave nueva + `60_DATA/credenciales.local.json`
+   actualizado. Pasos de referencia en `00_CORE/backend/GUIA_DESPLIEGUE.md` §2.
 2. Fotos de cotización solo visibles en el navegador que las creó.
 3. (Opcional) Regenerar los catálogos PDF desde los datos actuales del sitio.

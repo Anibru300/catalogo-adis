@@ -133,12 +133,12 @@ function gInvAgregarFila(){
   div.className = 'row g-inv-fila';
   div.style.alignItems = 'flex-end';
   div.innerHTML =
-    '<div style="flex:2;min-width:200px;"><label>Producto</label><div style="display:flex;gap:0.4rem;align-items:center;">'+
-    '<input type="hidden" class="gInvPid"><span class="gInvNom muted" style="flex:1;font-size:0.8rem;">— elegir —</span>'+
+    '<div class="g-inv-prod"><label>Producto</label><div style="display:flex;gap:0.4rem;align-items:center;">'+
+    '<input type="hidden" class="gInvPid"><span class="gInvNom muted" style="flex:1;font-size:0.85rem;min-width:0;">— elegir —</span>'+
     '<button class="btn btn-sm" type="button" onclick="gInvElegir(this)">Elegir…</button></div></div>'+
-    '<div><label>Cantidad *</label><input type="number" class="gInvCant" min="0" step="any" placeholder="0" style="width:90px;"></div>'+
-    '<div><label>Costo por pieza</label><input type="text" class="gInvCosto" inputmode="decimal" placeholder="0.00" oninput="mascaraMonto(this)" style="width:110px;"></div>'+
-    '<div><button class="btn btn-danger btn-sm" type="button" onclick="this.closest(\'.g-inv-fila\').remove()" title="Quitar">✕</button></div>';
+    '<div class="g-inv-cant"><label>Cantidad *</label><input type="number" inputmode="decimal" class="gInvCant" min="0" step="any" placeholder="0"></div>'+
+    '<div class="g-inv-costo"><label>Costo por pieza</label><input type="text" class="gInvCosto" inputmode="decimal" placeholder="0.00" oninput="mascaraMonto(this)"></div>'+
+    '<div class="g-inv-del"><label>&nbsp;</label><button class="btn btn-danger btn-sm" type="button" onclick="this.closest(\'.g-inv-fila\').remove()" title="Quitar" aria-label="Quitar producto">✕</button></div>';
   box.appendChild(div);
 }
 function gInvElegir(btn){
@@ -635,9 +635,9 @@ function loadRetiros(){
       : '<tr><td colspan="6" class="muted">Sin retiros en el rango.</td></tr>';
     const grupos = d.grupos || [];
     if (gBody) gBody.innerHTML = grupos.length
-      ? '<p class="muted" style="margin:0.3rem 0;">Agrupado por '+esc(agrupar)+':</p><table><tbody>' + grupos.map(g=>
+      ? '<p class="muted" style="margin:0.3rem 0;">Agrupado por '+esc(agrupar)+':</p><div class="table-scroll"><table><tbody>' + grupos.map(g=>
         '<tr><td>'+esc(g.periodo)+'</td><td style="text-align:right;" class="muted">'+fmtNum_(g.movimientos)+' mov.</td>' +
-        '<td style="text-align:right;" class="gold">'+f(g.monto_base)+'</td></tr>').join('') + '</tbody></table>'
+        '<td style="text-align:right;" class="gold">'+f(g.monto_base)+'</td></tr>').join('') + '</tbody></table></div>'
       : '';
   }).catch(()=>{
     if (tot) tot.innerHTML = '<p class="muted">Error de conexión.</p>';

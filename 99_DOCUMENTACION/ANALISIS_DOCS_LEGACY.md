@@ -14,7 +14,7 @@
 | §5 Regla de inventario | ✅ Válida (regla central intacta) | `CONTEXTO_GLOBAL.md` §3.1 (fuente oficial única) |
 | §6 Reglas financieras | ✅ Válida (moneda dual, utilidad al vender) | `CONTEXTO_GLOBAL.md` §8 |
 | §7 Integridad transaccional | ✅ Válida (conLock, compensación) | `CONTEXTO_GLOBAL.md` §9 |
-| §8 Seguridad | ✅ Mayormente válida; pendiente rotar ADMIN_CLAVE | `CONTEXTO_GLOBAL.md` §4 |
+| §8 Seguridad | ✅ Válida; rotación de ADMIN_CLAVE completada (2026-12-11) | `CONTEXTO_GLOBAL.md` §4 |
 | §9 Flujos (venta, cotización, movimiento) | ✅ Válidos como concepto | Detalle por módulo en cada CONTEXTO.md (Ejemplos) |
 | §10 Puntos de extensión por fase | ⛔ Obsoleto — **las fases 2–6 ya están implementadas** | El estado real está en cada CONTEXTO.md |
 | §11 Pruebas | ⚠️ Incompleta (existen test_fase1–6, movimientos_ui/lote, cotizador) | Sección PRUEBAS de cada CONTEXTO.md |
@@ -26,7 +26,7 @@
 |---|---|---|
 | Novedades por sesión (jul–sep 2026) | ✅ Válido como bitácora | Se conserva; las conclusiones permanentes migraron a `CONTEXTO_GLOBAL.md` §14–15 |
 | "Push pendiente" | ⛔ Obsoleto (repo limpio y al día, 2026-09-13) | — |
-| Pendientes del dueño (rotar clave, reseñas Google, precios reales…) | ⚠️ Parcialmente vigentes | `00_CORE/auth/README.md` (rotación de clave) y `CONTEXTO_GLOBAL.md` §4 |
+| Pendientes del dueño (rotar clave ✅ 2026-12-11, reseñas Google, precios reales…) | ⚠️ Parcialmente vigentes | `00_CORE/auth/README.md` (rotación de clave) y `CONTEXTO_GLOBAL.md` §4 |
 | Estado general / entorno / comandos | ✅ Válido | `CONTEXTO_GLOBAL.md` §13, §16 |
 | Notas de sesiones 2026-07-25 | ✅ Válidas (lecciones visuales/móvil) | `CONTEXTO_GLOBAL.md` §15 |
 | Decisiones pendientes | ⚠️ Varias resueltas o transferidas a CONTEXTO de su módulo | Cada módulo documenta su propio estado |

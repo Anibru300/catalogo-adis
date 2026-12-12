@@ -1258,20 +1258,24 @@ function doPostInterno(data) {
       }
       return tradM;
     }
-    var traducido = null, fuente = '', diag = {};
+    var traducido = null, fuente = '', fallos = [];
     try { traducido = traducirGtx_(txtOri); fuente = 'google'; }
-    catch (eT1) { diag.gtx_1 = String((eT1 && eT1.message) || eT1).slice(0, 120); }
+    catch (eT1) { fallos.push('gtx1:' + String((eT1 && eT1.message) || eT1).slice(0, 80)); }
     if (!traducido) {
       Utilities.sleep(800); // pausa breve antes del reintento/proveedor alterno
       try { traducido = traducirGtx_(txtOri); fuente = 'google'; }
-      catch (eT2) { diag.gtx_2 = String((eT2 && eT2.message) || eT2).slice(0, 120); }
+      catch (eT2) { fallos.push('gtx2:' + String((eT2 && eT2.message) || eT2).slice(0, 80)); }
     }
     if (!traducido) {
       try { traducido = traducirMyMemory_(txtOri); fuente = 'mymemory'; }
-      catch (eT3) { diag.mymemory = String((eT3 && eT3.message) || eT3).slice(0, 120); }
+      catch (eT3) { fallos.push('mm:' + String((eT3 && eT3.message) || eT3).slice(0, 80)); }
     }
-    // Diagnostico temporal (2026-12-08): revela que proveedor falla y como.
-    if (!traducido) return json({ ok: false, detalle: diag });
+    if (!traducido) {
+      // Limpieza 2026-12-11: el detalle por proveedor ya no sale en la respuesta
+      // HTTP; queda solo en la bitacora del servidor para diagnostico interno.
+      log_('traducir_error', fallos.join(' | '));
+      return json({ ok: false });
+    }
     return json({ ok: true, traduccion: traducido, fuente: fuente });
   }
 
@@ -1490,56 +1494,9 @@ function doPostInterno(data) {
     return json({ ok: true, id: fila[0] });
   });
 
-  /* ---------- Reparacion one-time (post 70d8570) ----------
-     La version desplegada previa al fix escribia foto_2..4 en las posiciones 14-16,
-     pisando estado/notas/fecha_actualizacion con vacios en cada save_product.
-     Este endpoint SOLO rellena celdas vacias (nunca sobrescribe valores existentes)
-     y aprovecha para extender los encabezados de la hoja a las 19 columnas. */
-  if (tipo === 'reparar_esquema') return conLock(function () {
-    var datosR = data.datos || {}; // {codigo: {estado, notas}}
-    var hr = hoja(SHEET_PRODUCTS, ENC_PROD);
-    var valsR = hr.getDataRange().getValues();
-    var encR = valsR[0].map(String);
-    var iCodR = encR.indexOf('codigo'), iEstR = encR.indexOf('estado'),
-        iNotR = encR.indexOf('notas'), iFecR = encR.indexOf('fecha_actualizacion');
-    var reparados = 0;
-    for (var i = 1; i < valsR.length; i++) {
-      var codR = String(valsR[i][iCodR] || '').trim();
-      var mR = datosR[codR] || {};
-      var celda = {};
-      if (iEstR >= 0 && !String(valsR[i][iEstR] || '').trim())
-        celda[iEstR + 1] = mR.estado || 'activo'; // fallback: activo
-      if (iNotR >= 0 && !String(valsR[i][iNotR] || '').trim() && mR.notas)
-        celda[iNotR + 1] = mR.notas;
-      if (iFecR >= 0 && !String(valsR[i][iFecR] || '').trim())
-        celda[iFecR + 1] = ahora_();
-      var colsR = Object.keys(celda).map(Number);
-      if (colsR.length) {
-        var minR = Math.min.apply(null, colsR), maxR = Math.max.apply(null, colsR);
-        var filaVals = valsR[i].slice(minR - 1, maxR);
-        colsR.forEach(function (c) { filaVals[c - minR] = celda[c]; });
-        hr.getRange(i + 1, minR, 1, maxR - minR + 1).setValues([filaVals]);
-        reparados++;
-      }
-    }
-    /* Limpieza final: la version pre-fix dejo encabezados duplicados
-       'estado/notas/fecha_actualizacion' en las columnas 17-19 (escritos por
-       hoja() con el esquema viejo). Se renombran a foto_2/3/4 SOLO si la
-       columna entera esta vacia (nunca se pisan datos). */
-    var encF = hr.getRange(1, 1, 1, ENC_PROD.length).getValues()[0].map(String);
-    ['foto_2', 'foto_3', 'foto_4'].forEach(function (nombreF, ixF) {
-      var colF = ENC_PROD.length - 3 + ixF + 1; // 17, 18, 19
-      if (encF[colF - 1] !== nombreF) {
-        var nFilasF = Math.max(hr.getLastRow() - 1, 1);
-        var vaciaF = hr.getRange(2, colF, nFilasF, 1).getValues()
-          .every(function (filaF) { return !String(filaF[0] || '').trim(); });
-        if (vaciaF) hr.getRange(1, colF).setValue(nombreF);
-        else log_('reparar_bloqueado', 'col ' + colF + ' (' + nombreF + ') tiene datos; no se renombro');
-      }
-    });
-    log_('reparar_esquema', reparados + ' filas reparadas');
-    return json({ ok: true, reparados: reparados, filas: valsR.length - 1 });
-  });
+  /* (Limpieza 2026-12-11: endpoint one-time 'reparar_esquema' retirado tras
+     ejecutarse el 2026-09-13; queda en el historial de git y en
+     ARCHIVO_ADIS/scripts_oneoff/ si alguna vez se necesitara consultar.) */
 
   /* ---------- Actualizacion de precios/costos por lote (FASE 1) ----------
      Dos pasadas: primero se valida TODO, despues se escribe (si un precio

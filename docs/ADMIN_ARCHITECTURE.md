@@ -25,14 +25,15 @@ Panel administrativo de ADIS | Diseños & Remodelaciones sobre arquitectura de
 │ CAPA 1 — CLIENTE                                            │
 │  admin/index.html → se copia a public/admin.html (main() de │
 │  generar_web.py). Monolito HTML+CSS+JS. Sesión: token en    │
-│  sessionStorage (adis_admin_token / adis_admin_user).       │
+│  localStorage (adis_admin_token / adis_admin_user; desde    │
+│  Etapa Móvil 2026-12-11; antes sessionStorage).             │
 ├─────────────────────────────────────────────────────────────┤
 │ CAPA 2 — BACKEND (Google Apps Script, V8)                   │
 │  admin/apps-script.gs desplegado como Web App desde la      │
 │  hoja maestra de Google Sheets.                             │
 │  API: doGet?action=X&token= / POST JSON {tipo, token, ...}  │
 │  Auth: token UUID en CacheService (8 h). Credenciales en    │
-│  constantes del script (rotar en Apps Script).              │
+│  Script Properties (fail-closed; rotación hecha 2026-12-11).│
 ├─────────────────────────────────────────────────────────────┤
 │ CAPA 3 — DATOS (Google Sheets, cuenta ing.carlosurbina300)  │
 │  14 pestañas (ver §3). Sheets NO es transaccional: locking  │
@@ -224,8 +225,9 @@ Google Sheets **no tiene ACID**. Mecanismos implementados en Fase 0:
   robots.txt. La protección real es el login (no hay seguridad por oscuridad
   como única defensa).
 - El usuario admin **no** se escribe en el Log desde Fase 0.
-- **Pendiente de dueño**: rotar `ADMIN_CLAVE` (estuvo expuesta en el repo) y
-  considerar mover credenciales a propiedades del script (Script Properties).
+- **Credenciales (✅ 2026-12-11)**: viven en Script Properties (fail-closed
+  desde 2026-11-30) y la rotación de `ADMIN_CLAVE` ya fue realizada por el
+  dueño (confirmado 2026-12-11). Rotación futura: `00_CORE/backend/GUIA_DESPLIEGUE.md` §2.
 
 ## 9. Flujos principales
 

@@ -2,11 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>Panel · ADIS Diseño & Remodelación</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0B0D'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='14' font-weight='bold' fill='%23B08C3D' text-anchor='middle'%3EAD%3C/text%3E%3C/svg%3E">
+<!-- PWA: app instalable del panel (alcance exclusivo admin.html) -->
+<link rel="manifest" href="manifest-admin.webmanifest">
+<meta name="theme-color" content="#0F0F0F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel ADIS">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/admin-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -89,10 +98,10 @@
   .mdrop { position:absolute; top:calc(100% + 6px); left:0; min-width:250px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:0.35rem; box-shadow:0 16px 40px rgba(90,70,30,0.16); z-index:50; display:flex; flex-direction:column; gap:1px; }
   .mdrop .tab { display:block; width:100%; text-align:left; border-radius:7px; padding:0.5rem 0.7rem; font-size:0.8rem; white-space:nowrap; text-transform:none; letter-spacing:0.2px; font-weight:500; }
   .mdrop hr { border:none; border-top:1px solid var(--line); margin:0.25rem 0; }
-  /* hamburguesa en pantallas medianas/pequenas */
-  #menuToggle { display:none; background:none; border:1px solid var(--line); color:var(--gold-strong); border-radius:6px; font-size:1.05rem; line-height:1; padding:0.4rem 0.7rem; cursor:pointer; }
+  /* hamburguesa y buscador en pantallas medianas/pequenas */
+  #menuToggle, #menuSearchBtn { display:none; background:none; border:1px solid var(--line); color:var(--gold-strong); border-radius:6px; font-size:1.05rem; line-height:1; padding:0.4rem 0.7rem; cursor:pointer; }
   @media (max-width: 1220px) {
-    #menuToggle { display:block; }
+    #menuToggle, #menuSearchBtn { display:block; min-width:44px; min-height:44px; }
     nav.menu { display:none; position:absolute; top:100%; left:0; right:0; background:var(--surface); border-bottom:1px solid var(--line); padding:0.6rem; flex-direction:column; align-items:stretch; gap:2px; max-height:75vh; overflow-y:auto; z-index:60; box-shadow:0 20px 40px rgba(90,70,30,0.12); }
     nav.menu.open { display:flex; }
     .mgroup > summary { padding:0.6rem 0.8rem; }
@@ -264,8 +273,8 @@
     /* Secciones pueden partirse entre paginas; solo tablas y titulos se mantienen juntos */
     #printArea .qp-sec { page-break-inside:auto; margin-bottom:0.35rem; }
     #printArea .qp-sec-t { page-break-after:avoid; }
-    // B10 (2026-11-07): proteger CADA foto (no el grid entero) para que el
-    // navegador pueda partir entre fotos sin dejar huecos gigantes.
+    /* B10 (2026-11-07): proteger CADA foto (no el grid entero) para que el
+       navegador pueda partir entre fotos sin dejar huecos gigantes. */
     #printArea table, #printArea .qp-foto, #printArea .qp-firmas { page-break-inside:avoid; }
     #printArea h1 { color:#8a6d2f; font-size:1.15rem; margin-bottom:0.15rem; }
     #printArea .pq-meta { font-size:0.75rem; color:#444; margin-bottom:0.6rem; }
@@ -361,6 +370,232 @@
 .lang-toggle { display:inline-flex; border:1px solid #d8c692; border-radius:999px; overflow:hidden; flex:none; }
 .lang-toggle button { border:0; background:#fff; padding:0.3rem 0.75rem; font-size:0.72rem; cursor:pointer; color:#8a6d2f; }
 .lang-toggle button.on { background:#C5A059; color:#fff; font-weight:700; }
+
+/* =====================================================================
+   ETAPA MÓVIL + PWA (2026-12-11)
+   Base comun (todas las pantallas) + media queries exclusivas de tablet/movil.
+   Escritorio >1220px conserva su apariencia original.
+   ===================================================================== */
+#bottomNav, #capturaSheet, #capturaBackdrop, #propMobileBar, #pBtnPreview { display:none; }
+.btn-confirmando { background:#c0392b !important; border-color:#c0392b !important; color:#fff !important; animation:confPulso .8s ease-in-out infinite alternate; }
+  @keyframes confPulso { from { box-shadow:0 0 0 0 rgba(192,57,43,0.55); } to { box-shadow:0 0 0 5px rgba(192,57,43,0.12); } }
+.flow-grid > .card-box { min-width:0; }
+.card-box canvas { max-width:100%; }
+.ph-add-btns { display:flex; gap:0.35rem; justify-content:center; flex-wrap:wrap; margin-top:0.35rem; }
+.ph-add-btns label { border:1px solid var(--gold-soft); border-radius:6px; padding:0.35rem 0.5rem; font-size:0.75rem; font-weight:600; color:var(--gold-strong); cursor:pointer; background:#fff; display:inline-flex; align-items:center; }
+
+/* Aviso de instalacion PWA (post-login) */
+.pwa-banner {
+  position:fixed; right:1.2rem; bottom:1.2rem; z-index:95;
+  width:min(440px, calc(100vw - 1.6rem));
+  display:flex; align-items:center; gap:0.8rem;
+  background:var(--surface); border:1px solid var(--gold-soft); border-left:4px solid var(--gold);
+  border-radius:14px; padding:0.9rem 1rem; box-shadow:0 18px 50px rgba(60,45,15,0.24);
+  animation:cardIn .3s ease-out;
+}
+.pwa-banner-ico { flex:none; }
+.pwa-banner-ico img { display:block; border-radius:10px; }
+.pwa-banner-txt { flex:1; display:flex; flex-direction:column; gap:0.15rem; font-size:0.8rem; line-height:1.4; }
+.pwa-banner-txt b { font-size:0.9rem; color:var(--ink); }
+.pwa-banner-txt span { color:var(--muted); }
+.pwa-banner-acc { display:flex; flex-direction:column; gap:0.35rem; flex:none; }
+.pwa-banner-acc .btn { justify-content:center; white-space:nowrap; }
+.pwa-ios-overlay { position:fixed; inset:0; z-index:120; background:rgba(30,24,14,0.5); display:flex; align-items:center; justify-content:center; padding:1rem; }
+.pwa-ios-box { width:min(440px,100%); max-height:90vh; overflow:auto; background:var(--surface); border-radius:14px; padding:1.2rem 1.3rem; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+.pwa-ios-head { display:flex; justify-content:space-between; align-items:center; gap:0.6rem; color:var(--gold-strong); font-size:0.98rem; }
+.pwa-ios-pasos { list-style:none; margin:0.9rem 0 0; padding:0; display:flex; flex-direction:column; gap:0.75rem; }
+.pwa-ios-pasos li { display:flex; gap:0.65rem; align-items:flex-start; font-size:0.86rem; line-height:1.5; }
+.pwa-ios-n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--gold); color:#fff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; }
+.pwa-ios-sym { display:inline-flex; vertical-align:middle; color:var(--gold-strong); background:rgba(176,140,61,0.1); border-radius:5px; padding:1px 3px; }
+
+/* ===== TABLET / PANTALLAS MEDIANAS (<=1150px): Cotizador apilado ===== */
+@media (max-width:1150px) {
+  #pBtnPreview { display:inline-flex; }
+  #propLayout:not(.preview-abierta) .prop-preview { display:none; }
+  .prop-preview { scroll-margin-top:74px; overflow-x:hidden; padding:1rem; font-size:0.78rem; }
+  .prop-preview .qp-header { flex-direction:column; align-items:flex-start; gap:0.4rem; }
+  .prop-preview .qp-doc { text-align:left; }
+  .prop-preview .qp-fotos { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .prop-preview .qp-cond, .prop-preview .qp-firmas { grid-template-columns:1fr; gap:0.9rem; }
+  .prop-preview .qp-4col, .prop-preview .qp-checks { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .prop-preview .qp-foto img, .prop-preview .qp-photo-box img { height:auto; max-height:180px; }
+  .prop-preview .qp-table td, .prop-preview .qp-table th { padding:0.25rem; overflow-wrap:anywhere; }
+}
+
+/* ===== INVENTARIO APILADO (<=950px) ===== */
+@media (max-width:950px) {
+  #invPhoto { scroll-margin-top:74px; }
+  #invTable { min-width:820px; }
+}
+
+/* ===== CELULAR / APP TACTIL (<=768px) ===== */
+@media (max-width:768px) {
+  html, body { overflow-x:clip; }
+  header.app { padding:0.5rem 0.75rem; gap:0.4rem; flex-wrap:nowrap; }
+  header.app h1 { font-size:0.98rem; letter-spacing:1px; }
+  header.app .btn-sm { min-height:44px; padding:0.5rem 0.7rem; }
+  .wrap { padding:0.6rem 0.6rem calc(5.6rem + env(safe-area-inset-bottom)); }
+  .panel { padding:0.25rem; }
+  .card-box { padding:0.85rem; margin-bottom:0.85rem; }
+  [id^="bizForms"], #bizForms, #ocForms, #cliForms, #proyForms, #cobForms, #pagoForms { scroll-margin-top:70px; }
+  #bizForms > .card-box, #ocForms > .card-box { scroll-margin-top:70px; }
+
+  /* Avisos: toast inferior sobre la barra de navegacion (nunca tapan el menu) */
+  #notice { top:auto; bottom:calc(5.2rem + env(safe-area-inset-bottom)); width:calc(100% - 1.2rem); pointer-events:auto; }
+  #notice .msg { font-size:0.85rem; line-height:1.45; }
+
+  /* Barra de navegacion inferior */
+  #bottomNav {
+    display:grid; grid-template-columns:repeat(5, minmax(0,1fr));
+    position:fixed; left:0; right:0; bottom:0; z-index:70;
+    background:var(--surface); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+    box-shadow:0 -4px 18px rgba(90,70,30,0.08);
+  }
+  #bottomNav button {
+    appearance:none; border:none; background:transparent; color:var(--muted);
+    font-family:inherit; font-size:0.66rem; font-weight:600;
+    min-height:56px; padding:0.35rem 0.15rem;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    cursor:pointer;
+  }
+  #bottomNav button.active { color:var(--gold-strong); }
+  #bottomNav .bn-ico { font-size:1.15rem; line-height:1.2; }
+  #bottomNav .bn-fab { color:var(--gold-strong); }
+  #bottomNav .bn-mas {
+    width:38px; height:38px; margin-top:-18px; border-radius:50%;
+    background:var(--gold); color:#fff; font-size:1.5rem; font-weight:400; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(176,140,61,0.45); border:3px solid var(--surface);
+  }
+
+  /* Hoja de captura rapida */
+  #capturaBackdrop { display:block; position:fixed; inset:0; z-index:80; background:rgba(35,28,16,0.45); }
+  #capturaSheet {
+    display:block; position:fixed; left:0; right:0; bottom:0; z-index:81;
+    background:var(--surface); border-radius:18px 18px 0 0;
+    padding:0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    max-height:82vh; overflow-y:auto; box-shadow:0 -12px 40px rgba(0,0,0,0.22);
+  }
+  #capturaSheet .cs-handle { width:42px; height:4px; border-radius:2px; background:var(--line); margin:0.2rem auto 0.6rem; }
+  #capturaSheet h3 { margin:0 0 0.4rem; font-size:0.95rem; color:var(--gold-strong); }
+  #capturaSheet > button {
+    width:100%; min-height:56px; display:flex; align-items:center; gap:0.8rem;
+    background:none; border:none; border-bottom:1px solid var(--line);
+    padding:0.55rem 0.2rem; text-align:left; font-family:inherit; color:var(--ink); cursor:pointer;
+  }
+  #capturaSheet > button:last-child { border-bottom:none; }
+  #capturaSheet .cs-ico { font-size:1.35rem; width:30px; text-align:center; flex:none; }
+  #capturaSheet b { display:block; font-size:0.9rem; }
+  #capturaSheet small { display:block; font-size:0.74rem; color:var(--muted); margin-top:1px; }
+
+  /* Inputs a 16px: evita el zoom automatico de iOS Safari al escribir */
+  input, select, textarea, .login-card input, .prop-items input, .prop-items select,
+  .photo-slot input, #revTradOverlay textarea { font-size:16px !important; }
+  input[type="checkbox"], input[type="radio"] { width:20px !important; height:20px; flex:none; }
+  .tipos-grid label, .radio-row label { min-height:36px; }
+
+  /* Objetivos tactiles >=44px */
+  .btn, .btn-sm { min-height:44px; padding:0.6rem 0.9rem; font-size:0.85rem; }
+  .lang-toggle button { min-height:40px; padding:0.45rem 0.85rem; font-size:0.78rem; }
+  .cmdk-item, .sr-item { min-height:44px; display:flex; align-items:center; }
+  .cmdk-box input { font-size:16px; }
+  .wh-chip { min-height:32px; padding:0.25rem 0.6rem; font-size:0.74rem; }
+  .stars-input button { min-width:44px; min-height:44px; }
+  .gal-x, .photo-slot .del { width:36px; height:36px; min-height:36px; font-size:0.85rem; }
+  .ph-add-btns label { min-height:40px; padding:0.45rem 0.6rem; }
+  @media (hover:none) {
+    .btn:active, #bottomNav button:active { opacity:0.82; }
+    tr:hover td { background:transparent; }
+  }
+
+  /* KPIs en 2 columnas compactas */
+  .pnl-cards { grid-template-columns:repeat(2, minmax(0,1fr)); gap:0.55rem; }
+  .pnl-card { padding:0.75rem 0.8rem; }
+  .pnl-card .k { font-size:0.66rem; line-height:1.35; }
+  .pnl-card .v { font-size:1rem; overflow-wrap:anywhere; }
+
+  /* Toolbars y filtros flexibles (anulan anchos fijos inline) */
+  .toolbar { gap:0.45rem; }
+  .toolbar input:not([type="checkbox"]):not([type="radio"]),
+  .toolbar select { flex:1 1 130px; width:auto !important; min-width:0; }
+  #invAlmacen { min-width:0 !important; width:auto !important; }
+  #invKardex .toolbar label { flex:1 1 140px; margin:0; display:flex; flex-direction:column; gap:0.2rem; }
+  #invKardex .toolbar label input { width:100% !important; }
+  #prSearch, #logFiltro { width:auto !important; min-width:0 !important; flex:1 1 160px; }
+  .ayuda-grid { grid-template-columns:minmax(0,1fr); }
+
+  /* Tablas: scroll interno sin romper el ancho de la pagina */
+  .table-scroll { -webkit-overflow-scrolling:touch; }
+  .table-scroll table { min-width:540px; }
+  #dashAlertas .table-scroll table, #alertasBox .table-scroll table, #retirosGrupos .table-scroll table { min-width:0; }
+  #ocItems th[style], #ocForms th[style] { width:auto !important; }
+  #ocItems table, #ocForms table { min-width:520px; }
+
+  /* Partidas multi-producto: tarjeta de 2 filas (producto arriba; cant/costo/borrar abajo) */
+  .items { gap:0.6rem; }
+  .item-row {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px !important;
+    gap:0.45rem !important; align-items:end;
+    background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:0.6rem;
+  }
+  .item-row-head { display:none !important; }
+  .item-row > input:first-child {
+    grid-column:1 / -1; font-weight:600; color:var(--ink);
+    -webkit-text-fill-color:var(--ink); opacity:1; background:#fff;
+  }
+  .item-row > input:nth-child(2) { grid-column:1; }
+  .item-row > input:nth-child(3) { grid-column:2; }
+  .item-row > input:nth-child(4) { grid-column:2; }
+  .item-row > input:nth-child(2):last-of-type { grid-column:1 / 3; }
+  .item-row > .del { grid-column:3; grid-row:2; width:46px; height:44px; font-size:0.95rem; }
+
+  /* Gasto con entrada a inventario */
+  .g-inv-fila {
+    display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px;
+    gap:0.45rem !important; align-items:end;
+    background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:0.6rem; margin-bottom:0.5rem;
+  }
+  .g-inv-fila .g-inv-prod { grid-column:1 / -1; min-width:0 !important; }
+  .g-inv-fila .g-inv-cant input, .g-inv-fila .g-inv-costo input { width:100% !important; }
+  .g-inv-fila .g-inv-del .btn { width:46px; min-height:44px; padding:0; justify-content:center; }
+
+  /* Galeria y fotos */
+  .gal-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .gal-drop { min-width:0; flex-basis:100%; padding:0.5rem; }
+  .photo-grid { grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); }
+  .photo-slot input:not([type="file"]) { font-size:16px !important; padding:0.5rem !important; }
+
+  /* Cotizador: acciones principales en barra adhesiva sobre la bottom-nav */
+  #tab-proposal > .toolbar .prop-top-act { display:none; }
+  #tab-proposal > .toolbar > span[style*="flex:1"] { display:none; }
+  #pCosto { width:130px; max-width:100%; }
+  #pTasaIva { max-width:110px; }
+  #prRows input { width:96px; max-width:100%; }
+  #propMobileBar {
+    display:grid; grid-template-columns:1.1fr 1fr 0.8fr; gap:0.45rem;
+    position:sticky; bottom:calc(4.4rem + env(safe-area-inset-bottom)); z-index:15;
+    background:var(--surface); padding:0.5rem; border:1px solid var(--line);
+    border-radius:12px; box-shadow:0 -6px 20px rgba(90,70,30,0.12); margin-top:0.8rem;
+  }
+  #propMobileBar .btn { justify-content:center; padding:0.6rem 0.35rem; font-size:0.82rem; min-height:46px; }
+
+  /* Aviso PWA sobre la barra inferior */
+  .pwa-banner {
+    left:0.6rem; right:0.6rem; bottom:calc(4.7rem + env(safe-area-inset-bottom)); width:auto;
+    flex-wrap:wrap; gap:0.55rem; padding:0.85rem 0.9rem;
+  }
+  .pwa-banner-ico { display:none; }
+  .pwa-banner-txt { flex-basis:100%; }
+  .pwa-banner-acc { flex-direction:row; width:100%; }
+  .pwa-banner-acc .btn-solid { flex:1; }
+}
+
+@media (max-width:480px) {
+  #userEmail { display:none; }
+  .login-card { padding:1.8rem 1.3rem 1.5rem; }
+}
 </style>
 </head>
 <body>
@@ -473,7 +708,8 @@
       </details>
           <button class="tab" data-tab="ayuda" onclick="showTab('ayuda')">Ayuda</button>
     </nav>
-    <button id="menuToggle" onclick="document.getElementById('mainMenu').classList.toggle('open')" aria-label="Menú">☰</button>
+    <button id="menuSearchBtn" onclick="abrirCmdk()" aria-label="Buscar sección" title="Buscar sección">🔍</button>
+    <button id="menuToggle" onclick="alternarMenuMovil()" aria-label="Menú">☰</button>
     <button class="btn btn-sm" onclick="logout()">Cerrar sesión</button>
   </header>
 
@@ -580,13 +816,14 @@
           <button type="button" id="pLangEn" onclick="setPropLang('EN')">🇺🇸 EN</button>
         </div>
         <button class="btn btn-sm" id="pRevTrad" onclick="abrirRevisionTrad_()" title="Revisar y corregir la traducción al inglés" style="display:none;">🧐 Revisar traducción</button>
-        <button class="btn" onclick="newProposal()">🆕 Nueva</button>
-        <button class="btn" onclick="descargarPDF()">⬇️ Descargar PDF</button>
-        <button class="btn" onclick="printProposal()">🖨️ Imprimir</button>
-        <button class="btn" onclick="sendProposalWhatsApp()">🟢 WhatsApp</button>
-        <button class="btn btn-solid" onclick="saveProposal()">💾 Guardar cotización</button>
+        <button class="btn prop-top-act" onclick="newProposal()">🆕 Nueva</button>
+        <button class="btn prop-top-act" onclick="descargarPDF()">⬇️ Descargar PDF</button>
+        <button class="btn prop-top-act" onclick="printProposal()">🖨️ Imprimir</button>
+        <button class="btn prop-top-act" onclick="sendProposalWhatsApp()">🟢 WhatsApp</button>
+        <button class="btn btn-solid prop-top-act" onclick="saveProposal()">💾 Guardar cotización</button>
+        <button class="btn" id="pBtnPreview" onclick="alternarPreviewProp()" aria-expanded="false">👁️ Vista previa</button>
       </div>
-      <div class="prop-layout">
+      <div class="prop-layout" id="propLayout">
         <div>
           <details class="prop-sec" open>
             <summary>01 · Datos del cliente y del proyecto</summary>
@@ -632,7 +869,7 @@
               <div class="row" style="align-items:end;">
                 <div>
                   <label>Precio final de la cotización</label>
-                  <input type="number" id="pPrecioFinal" min="0" step="0.01" placeholder="0.00" oninput="prop.precioFinal=this.value;updateTotalsUI();scheduleProp();">
+                  <input type="number" inputmode="decimal" id="pPrecioFinal" min="0" step="0.01" placeholder="0.00" oninput="prop.precioFinal=this.value;updateTotalsUI();scheduleProp();">
                 </div>
                 <div>
                   <label>Moneda</label>
@@ -648,14 +885,14 @@
                 </div>
                 <div>
                   <label>Tasa %</label>
-                  <input type="number" id="pTasaIva" min="0" max="100" step="0.01" value="16" style="width:90px;" oninput="prop.tasaIva=parseFloat(this.value)||0;updateTotalsUI();scheduleProp();">
+                  <input type="number" inputmode="decimal" id="pTasaIva" min="0" max="100" step="0.01" value="16" oninput="prop.tasaIva=parseFloat(this.value)||0;updateTotalsUI();scheduleProp();">
                 </div>
               </div>
               <div class="prop-tot" id="pTotales" style="flex-direction:column; align-items:flex-start; gap:0.45rem;">
                 <span>INVERSIÓN TOTAL: <b class="gold" id="pTotalTxt"></b></span>
                 <span class="muted" id="pDesgloseTxt" style="font-size:0.78rem;"></span>
                 <span class="muted" style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">Costo total (interno, opcional):
-                  <input type="number" id="pCosto" min="0" step="0.01" placeholder="0.00" oninput="prop.costo=this.value;renderUtilidad();scheduleProp();">
+                  <input type="number" inputmode="decimal" id="pCosto" min="0" step="0.01" placeholder="0.00" oninput="prop.costo=this.value;renderUtilidad();scheduleProp();">
                   <b id="pUtil"></b>
                 </span>
               </div>
@@ -697,6 +934,11 @@
           </details>
         </div>
         <div class="prop-preview" id="propPreview"></div>
+      </div>
+      <div id="propMobileBar" aria-label="Acciones de la cotización">
+        <button type="button" class="btn btn-solid" onclick="saveProposal()">💾 Guardar</button>
+        <button type="button" class="btn" onclick="sendProposalWhatsApp()">🟢 WhatsApp</button>
+        <button type="button" class="btn" onclick="descargarPDF()">⬇️ PDF</button>
       </div>
     </section>
 
@@ -1305,6 +1547,7 @@
     <!-- AYUDA (FASE 8: guia del dueno del negocio) -->
     <section id="tab-ayuda" class="panel hidden">
       <div class="toolbar"><h2 style="margin:0;">❓ Ayuda — ¿Para qué sirve cada sección?</h2></div>
+      <div class="card-box" id="ayudaPwaInstalar" style="margin-bottom:1rem;"></div>
       <div class="card-box" style="margin-bottom:1rem;">
         <h3 class="flow-h">🧭 El ciclo completo del negocio (en orden)</h3>
         <div class="ayuda-flujo">
@@ -1358,6 +1601,25 @@
       </div>
     </section>
   </main>
+
+  <!-- Navegacion inferior tactil (solo visible en movil <=768px) -->
+  <nav id="bottomNav" aria-label="Navegación rápida">
+    <button type="button" data-btab="dash" onclick="showTab('dash')"><span class="bn-ico">🏠</span><span>Resumen</span></button>
+    <button type="button" data-btab="expenses" onclick="showTab('expenses')"><span class="bn-ico">📉</span><span>Gastos</span></button>
+    <button type="button" id="bnCapturar" class="bn-fab" onclick="alternarCapturaRapida()" aria-label="Capturar movimiento"><span class="bn-mas">＋</span><span>Capturar</span></button>
+    <button type="button" data-btab="proposal" onclick="showTab('proposal')"><span class="bn-ico">📝</span><span>Cotizar</span></button>
+    <button type="button" id="bnMenu" onclick="alternarMenuMovil()"><span class="bn-ico">☰</span><span>Menú</span></button>
+  </nav>
+  <div id="capturaBackdrop" class="hidden" onclick="alternarCapturaRapida(false)"></div>
+  <div id="capturaSheet" class="hidden" role="dialog" aria-label="Captura rápida">
+    <div class="cs-handle"></div>
+    <h3>¿Qué quieres capturar?</h3>
+    <button type="button" onclick="accionCapturaRapida('sales')"><span class="cs-ico">💵</span><div><b>Nueva venta</b><small>Descuenta material del inventario</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('cobros')"><span class="cs-ico">💰</span><div><b>Registrar ingreso / cobro</b><small>Dinero que entra al negocio</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('expenses')"><span class="cs-ico">📉</span><div><b>Registrar gasto</b><small>Compra de material, gasolina, renta…</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('proposal')"><span class="cs-ico">📝</span><div><b>Nueva cotización</b><small>Propuesta con folio y PDF para WhatsApp</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('movimiento')"><span class="cs-ico">📦</span><div><b>Entrada / salida de material</b><small>Movimientos y traspasos de inventario</small></div></button>
+  </div>
 </div>
 
 <!-- Area de impresion -->
@@ -1373,8 +1635,29 @@ const CONFIG = {
   WHATSAPP: '15208392877'
 };
 
-let token = sessionStorage.getItem('adis_admin_token') || null;
-let usuario = sessionStorage.getItem('adis_admin_user') || '';
+/* Sesion persistente en localStorage: en una PWA instalada (sobre todo iOS)
+   sessionStorage se borra al cerrar la app. El token sigue expirando en 8 h
+   en el servidor y logout() lo revoca alla. Se migra sessionStorage viejo. */
+function leerSesionLocal(clave){
+  try {
+    let v = localStorage.getItem(clave);
+    if (!v) {
+      const viejo = sessionStorage.getItem(clave);
+      if (viejo) { localStorage.setItem(clave, viejo); sessionStorage.removeItem(clave); v = viejo; }
+    }
+    return v || '';
+  } catch (e) { try { return sessionStorage.getItem(clave) || ''; } catch (e2) { return ''; } }
+}
+function guardarSesionLocal(clave, valor){
+  try { localStorage.setItem(clave, valor); sessionStorage.removeItem(clave); }
+  catch (e) { try { sessionStorage.setItem(clave, valor); } catch (e2) {} }
+}
+function borrarSesionLocal(){
+  try { localStorage.removeItem('adis_admin_token'); localStorage.removeItem('adis_admin_user'); } catch (e) {}
+  try { sessionStorage.removeItem('adis_admin_token'); sessionStorage.removeItem('adis_admin_user'); } catch (e) {}
+}
+let token = leerSesionLocal('adis_admin_token') || null;
+let usuario = leerSesionLocal('adis_admin_user') || '';
 let products = [];
 let quoteItems = [];
 let starRating = 5;
@@ -1454,8 +1737,8 @@ function login(){
     .then(d=>{
       if (d && d.ok) {
         token = d.token; usuario = u;
-        sessionStorage.setItem('adis_admin_token', token);
-        sessionStorage.setItem('adis_admin_user', u);
+        guardarSesionLocal('adis_admin_token', token);
+        guardarSesionLocal('adis_admin_user', u);
         enterApp(u);
       } else {
         $('loginStatus').textContent = errMsg(d, 'Usuario o contraseña incorrectos.');
@@ -1478,13 +1761,15 @@ function enterApp(u){
   $('gFecha').value = fLocal();
   $('ingFecha').value = fLocal();
   $('pnlMes').value = new Date().toISOString().slice(0,7);
-  showTab('dash');
+  showTab(typeof tabInicialDesdeURL === 'function' ? tabInicialDesdeURL() : 'dash');
+  if (typeof actualizarTarjetaInstalarPWA === 'function') actualizarTarjetaInstalarPWA();
+  if (typeof ofrecerInstalacionPWA === 'function') setTimeout(()=>ofrecerInstalacionPWA(false), 600);
 }
 function logout(){
   try { apiPost({tipo:'logout'}); } catch(e) {} // FASE 0: revocar token en el servidor (best-effort)
   token = null; usuario = '';
-  sessionStorage.removeItem('adis_admin_token');
-  sessionStorage.removeItem('adis_admin_user');
+  borrarSesionLocal();
+  if (typeof cerrarAvisoInstalacionPWA === 'function') cerrarAvisoInstalacionPWA(false);
   $('appView').classList.add('hidden');
   $('loginView').classList.remove('hidden');
   $('loginPass').value = '';
@@ -1493,18 +1778,43 @@ function logout(){
 /* ---------- tabs ---------- */
 /* ---------- Salir del panel: cierra sesión (si hay) y vuelve al sitio público ---------- */
 function salirDelPanel() {
-  try { if (sessionStorage.getItem('adis_admin_token')) logout(); } catch (e) {}
-  try { sessionStorage.removeItem('adis_admin_token'); sessionStorage.removeItem('adis_admin_user'); } catch (e) {}
+  try { if (leerSesionLocal('adis_admin_token')) logout(); } catch (e) {}
+  borrarSesionLocal();
   window.location.href = './';
 }
 
-/* ---------- FASE 7: confirmación en dos pasos (sin confirm()) ---------- */
-const _confPend = new Set();
+/* ---------- Desplazar suavemente a un formulario recien abierto (movil) ---------- */
+function scrollAFormulario(id){
+  const el = typeof id === 'string' ? $(id) : id;
+  if (!el) return;
+  setTimeout(()=>{
+    try { el.scrollIntoView({behavior:'smooth', block:'start'}); } catch (e) { el.scrollIntoView(); }
+  }, 60);
+}
+
+/* ---------- FASE 7: confirmación en dos pasos (sin confirm()) ----------
+   Marca el boton pulsado con un borde/fondo rojo pulsante SIN cambiar su
+   texto (asi no se deforman las filas de las tablas ni cambia su tamano),
+   y el aviso flotante indica "vuelve a hacer clic para CONFIRMAR". */
+const _confPend = new Map();
 function confirma(key, msg){
-  if (_confPend.has(key)) { _confPend.delete(key); return true; }
-  _confPend.add(key);
-  notice(msg + ' — vuelve a hacer clic para CONFIRMAR.', true);
-  setTimeout(()=>_confPend.delete(key), 5000);
+  const ev = (typeof event !== 'undefined') ? event : null;
+  const btn = ev && ev.currentTarget && ev.currentTarget.tagName === 'BUTTON' ? ev.currentTarget : null;
+  if (_confPend.has(key)) {
+    const prev = _confPend.get(key);
+    clearTimeout(prev.timer);
+    if (prev.btn && prev.btn.isConnected) prev.btn.classList.remove('btn-confirmando');
+    _confPend.delete(key);
+    return true;
+  }
+  const entrada = { btn: btn, timer: null };
+  if (btn) btn.classList.add('btn-confirmando');
+  entrada.timer = setTimeout(()=>{
+    _confPend.delete(key);
+    if (entrada.btn && entrada.btn.isConnected) entrada.btn.classList.remove('btn-confirmando');
+  }, 5000);
+  _confPend.set(key, entrada);
+  notice('⚠️ ' + msg + ' — Vuelve a tocar el botón para CONFIRMAR.', true);
   return false;
 }
 
@@ -1560,10 +1870,10 @@ function loadDash(){
       '<div class="pnl-card"><div class="k">Proyectos activos</div><div class="v">'+nProy+'</div></div>';
     const colorP = { CRITICA: '#e37c7c', ALTA: '#e8b96a', MEDIA: '#8ab4e8' };
     $('dashAlertas').innerHTML = als.length
-      ? '<strong>Alertas que necesitan atención:</strong><table style="margin-top:0.5rem;"><tbody>' +
+      ? '<strong>Alertas que necesitan atención:</strong><div class="table-scroll"><table style="margin-top:0.5rem;"><tbody>' +
         als.slice(0, 8).map(a=>'<tr><td style="white-space:nowrap;"><span style="color:'+(colorP[a.prioridad]||'#e8b96a')+';font-weight:700;font-size:0.7rem;">'+esc(a.prioridad)+'</span></td><td style="font-size:0.85rem;">'+esc(a.detalle)+'</td></tr>').join('') +
         (als.length > 8 ? '<tr><td colspan="2" class="muted">… y '+(als.length-8)+' más. <a href="#" onclick="showTab(\'pnl\'); return false;" style="color:var(--gold);">Ver todas en Resultados</a></td></tr>' : '') +
-        '</tbody></table>'
+        '</tbody></table></div>'
       : '<strong style="color:#7ce3a1;">Todo bajo control.</strong> <span class="muted">Sin alertas de inventario, cobros, pagos ni compras.</span>';
   });
 }
@@ -1607,9 +1917,55 @@ document.addEventListener('keydown', e=>{
   else if (e.key === 'Escape') cerrarCmdk();
 });
 
+/* ---------- Etapa Móvil (2026-12-11): menú acordeón + hoja de captura rápida ---------- */
+function alternarMenuMovil(){
+  const nav = $('mainMenu');
+  if (!nav) return;
+  const abrir = !nav.classList.contains('open');
+  nav.classList.toggle('open', abrir);
+  alternarCapturaRapida(false);
+  if (abrir && window.innerWidth <= 768) {
+    // En celular el menu se abre arriba: llevarlo a la vista si el usuario iba abajo.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+document.addEventListener('toggle', (e) => {
+  const g = e.target;
+  if (window.innerWidth <= 768 && g && g.classList && g.classList.contains('mgroup') && g.open) {
+    document.querySelectorAll('#mainMenu .mgroup[open]').forEach(otro => { if (otro !== g) otro.removeAttribute('open'); });
+  }
+}, true);
+
+function alternarCapturaRapida(forzar){
+  const sheet = $('capturaSheet'), fondo = $('capturaBackdrop');
+  if (!sheet || !fondo) return;
+  const abrir = typeof forzar === 'boolean' ? forzar : sheet.classList.contains('hidden');
+  sheet.classList.toggle('hidden', !abrir);
+  fondo.classList.toggle('hidden', !abrir);
+  if (abrir) { const nav = $('mainMenu'); if (nav) nav.classList.remove('open'); }
+}
+function accionCapturaRapida(destino){
+  alternarCapturaRapida(false);
+  if (destino === 'movimiento') {
+    showTab('inventory');
+    showMovForm('entrada');
+    return;
+  }
+  showTab(destino);
+  if (destino === 'sales' || destino === 'cobros' || destino === 'expenses') {
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60);
+  }
+}
+
 function showTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
   document.querySelectorAll('.mgroup').forEach(g=>{ g.removeAttribute('open'); g.classList.toggle('active', (g.dataset.group||'').split(' ').indexOf(name)!==-1); });
+  document.querySelectorAll('#bottomNav [data-btab]').forEach(b=>{
+    const t = b.dataset.btab;
+    const activo = t === name || (t === 'proposal' && name === 'quotes');
+    b.classList.toggle('active', activo);
+  });
+  if (typeof alternarCapturaRapida === 'function') alternarCapturaRapida(false);
   const nav = $('mainMenu'); if (nav) nav.classList.remove('open');
   ['dash','leads','clientes','quotes','proposal','inventory','oc','sales','proyectos','cobros','fijos','expenses','control','pnl','reviews','analytics','flujocaja','flow','logs','ayuda'].forEach(n=>$('tab-'+n).classList.toggle('hidden', n!==name));
   if (name==='dash') loadDash();
@@ -1664,6 +2020,164 @@ function invMov(tipo){
 function invEditar(){ elegirProducto(pid=>showProductForm(pid)); }
 function provScroll(){ setTimeout(()=>{ const el=$('provAnchor'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 400); }
 
+/* =====================================================================
+   PWA DEL PANEL ADIS (Etapa Móvil 2026-12-11)
+   - Registra admin-sw.js con alcance EXCLUSIVO ./admin.html (el sitio
+     público nunca pasa por este Service Worker).
+   - Muestra el aviso "Instalar aplicación" después del login:
+     · Android / Chrome / Edge: diálogo nativo (beforeinstallprompt).
+     · iPhone / iPad (Safari / Chrome iOS): guía visual Compartir → Agregar
+       a pantalla de inicio (Apple no permite abrir el diálogo por código).
+   - Si el usuario elige "Ahora no", no se le vuelve a interrumpir en cada
+     login; queda el botón permanente en Ayuda → "Instalar app en mi celular".
+   ===================================================================== */
+let pwaPromptDiferido = null;
+
+function esStandalonePWA(){
+  return window.matchMedia('(display-mode: standalone)').matches ||
+         window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+         window.navigator.standalone === true;
+}
+function esIOSPWA(){
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function pwaYaInstalada(){
+  return esStandalonePWA() || localStorage.getItem('adis_pwa_instalada') === '1';
+}
+
+/* Registro del Service Worker (solo en admin.html servido por http/https) */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('admin-sw.js', { scope: './admin.html' }).catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  pwaPromptDiferido = e;
+  localStorage.removeItem('adis_pwa_instalada');
+  actualizarTarjetaInstalarPWA();
+  // Si el evento llega despues del login (carga lenta del SW), ofrecerlo ahora.
+  const app = $('appView');
+  if (app && !app.classList.contains('hidden')) ofrecerInstalacionPWA(false);
+});
+
+window.addEventListener('appinstalled', () => {
+  pwaPromptDiferido = null;
+  localStorage.setItem('adis_pwa_instalada', '1');
+  cerrarAvisoInstalacionPWA(false);
+  actualizarTarjetaInstalarPWA();
+  notice('✅ ¡Panel ADIS instalado! Ya tienes el ícono en tu pantalla de inicio.', true);
+});
+
+/* Llamado desde enterApp() tras login o restauración de sesión válida */
+function ofrecerInstalacionPWA(forzar){
+  if (pwaYaInstalada()) { cerrarAvisoInstalacionPWA(false); return; }
+  if (!forzar && localStorage.getItem('adis_pwa_aviso_cerrado') === '1') return;
+  // En escritorio Firefox/Safari no existe beforeinstallprompt: solo mostramos
+  // el aviso automatico si hay prompt nativo disponible o es un dispositivo iOS.
+  if (!pwaPromptDiferido && !esIOSPWA() && !forzar) return;
+  if ($('pwaInstallBanner')) return;
+
+  const banner = document.createElement('div');
+  banner.id = 'pwaInstallBanner';
+  banner.className = 'pwa-banner';
+  banner.setAttribute('role', 'dialog');
+  banner.setAttribute('aria-label', 'Instalar Panel ADIS en tu dispositivo');
+  const accion = pwaPromptDiferido
+    ? '<button type="button" class="btn btn-solid" onclick="instalarPWA()">📲 Instalar aplicación</button>'
+    : '<button type="button" class="btn btn-solid" onclick="mostrarGuiaInstalacionIOS()">📲 Ver cómo instalar (2 pasos)</button>';
+  banner.innerHTML =
+    '<div class="pwa-banner-ico"><img src="icons/admin-192.png" alt="" width="46" height="46"></div>' +
+    '<div class="pwa-banner-txt">' +
+      '<b>Lleva tu negocio en el bolsillo</b>' +
+      '<span>Instala el <strong>Panel ADIS</strong> en tu celular: entra con un toque, sin barra del navegador.</span>' +
+    '</div>' +
+    '<div class="pwa-banner-acc">' + accion +
+      '<button type="button" class="btn btn-sm" onclick="cerrarAvisoInstalacionPWA(true)">Ahora no</button>' +
+    '</div>';
+  document.body.appendChild(banner);
+}
+
+function cerrarAvisoInstalacionPWA(recordar){
+  const b = $('pwaInstallBanner');
+  if (b) b.remove();
+  if (recordar) localStorage.setItem('adis_pwa_aviso_cerrado', '1');
+}
+
+async function instalarPWA(){
+  if (!pwaPromptDiferido) {
+    if (esIOSPWA()) { mostrarGuiaInstalacionIOS(); return; }
+    ofrecerInstalacionPWA(true);
+    return;
+  }
+  const promptEvt = pwaPromptDiferido;
+  pwaPromptDiferido = null;
+  cerrarAvisoInstalacionPWA(false);
+  try {
+    promptEvt.prompt();
+    const eleccion = await promptEvt.userChoice;
+    if (eleccion && eleccion.outcome === 'dismissed') {
+      // No insistir automaticamente en cada login si lo rechazo.
+      localStorage.setItem('adis_pwa_aviso_cerrado', '1');
+    }
+  } catch (e) {}
+  actualizarTarjetaInstalarPWA();
+}
+
+function mostrarGuiaInstalacionIOS(){
+  cerrarAvisoInstalacionPWA(false);
+  if ($('pwaIosOverlay')) return;
+  const ov = document.createElement('div');
+  ov.id = 'pwaIosOverlay';
+  ov.className = 'pwa-ios-overlay';
+  ov.innerHTML =
+    '<div class="pwa-ios-box" role="dialog" aria-label="Cómo instalar en iPhone o iPad">' +
+      '<div class="pwa-ios-head"><b>📱 Instalar Panel ADIS en tu iPhone</b>' +
+        '<button type="button" class="btn btn-sm" onclick="cerrarGuiaInstalacionIOS()" aria-label="Cerrar">✕</button></div>' +
+      '<ol class="pwa-ios-pasos">' +
+        '<li><span class="pwa-ios-n">1</span><div>Abre <b>'+location.hostname+'/admin.html</b> en <b>Safari</b> (o Chrome) y toca el botón <b>Compartir</b> ' +
+          '<span class="pwa-ios-sym" aria-label="Compartir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7 8m5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span> en la barra inferior.</div></li>' +
+        '<li><span class="pwa-ios-n">2</span><div>Desliza la lista y elige <b>«Agregar a pantalla de inicio»</b> ' +
+          '<span class="pwa-ios-sym"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>.</div></li>' +
+        '<li><span class="pwa-ios-n">3</span><div>Toca <b>Agregar</b> (arriba a la derecha). Verás el ícono de <b>Panel ADIS</b> junto a tus apps: ábrelo y entra con tu usuario y contraseña.</div></li>' +
+      '</ol>' +
+      '<p class="muted" style="margin:0.6rem 0 0;font-size:0.8rem;">Consejo: una vez instalada, la app recuerda tu sesión (hasta 8 horas) igual que en la computadora.</p>' +
+    '</div>';
+  ov.addEventListener('click', (e) => { if (e.target === ov) cerrarGuiaInstalacionIOS(); });
+  document.body.appendChild(ov);
+}
+function cerrarGuiaInstalacionIOS(){
+  const ov = $('pwaIosOverlay');
+  if (ov) ov.remove();
+}
+
+/* Boton permanente en Ayuda: refleja si ya esta instalada o da la opcion manual */
+function actualizarTarjetaInstalarPWA(){
+  const caja = $('ayudaPwaInstalar');
+  if (!caja) return;
+  if (pwaYaInstalada()) {
+    caja.innerHTML = '<h3 class="flow-h">📱 App del Panel ADIS</h3>' +
+      '<p style="margin:0.2rem 0 0;color:#1e7a46;font-weight:600;">✅ Ya estás usando la app instalada (o ya la agregaste a tu pantalla de inicio).</p>';
+    return;
+  }
+  const accion = pwaPromptDiferido
+    ? '<button type="button" class="btn btn-solid" onclick="instalarPWA()">📲 Instalar aplicación</button>'
+    : '<button type="button" class="btn btn-solid" onclick="' + (esIOSPWA() ? 'mostrarGuiaInstalacionIOS()' : 'ofrecerInstalacionPWA(true)') + '">📲 Ver cómo instalar</button>';
+  caja.innerHTML = '<h3 class="flow-h">📱 Lleva el panel en tu celular (app instalable)</h3>' +
+    '<p style="margin:0.2rem 0 0.7rem;">Instálalo en la pantalla de inicio de tu teléfono para capturar gastos, ingresos, ventas y cotizaciones como una app, a pantalla completa.</p>' +
+    accion;
+}
+
+/* Atajos del icono de la app (admin.html?tab=expenses, ?tab=proposal, ?tab=cobros) */
+function tabInicialDesdeURL(){
+  try {
+    const pedida = new URLSearchParams(location.search).get('tab');
+    if (pedida && typeof CMDK_TABS !== 'undefined' && CMDK_TABS.some(t => t[0] === pedida)) return pedida;
+  } catch (e) {}
+  return 'dash';
+}
 /* ---------- sitio web (analítica del sitio, alimentada por el tracker) ----------
    Todo lo que es tráfico web vive aquí: KPIs de visitas, gráfica diaria
    (Chart.js), orígenes, dispositivos, navegadores, páginas y tabla reciente.
@@ -2770,13 +3284,24 @@ function setFotoProyecto(idx, input){
   fileToDataURL(f, url => { migraFotosProyecto_(); prop.fotosProyecto[idx].data = url; renderFotoProy(); renderProposal(); schedulePropDraft(); });
   input.value = '';
 }
+/* Etapa Móvil: alterna el atributo capture antes de abrir el selector nativo.
+   En iOS/Android, capture="environment" abre la cámara trasera directo;
+   sin capture abre la galería/archivos. */
+function prepararCamara_(inputId, usarCamara){
+  const inp = $(inputId);
+  if (!inp) return;
+  if (usarCamara) inp.setAttribute('capture', 'environment');
+  else inp.removeAttribute('capture');
+}
 function renderFotoProy(){
   migraFotosProyecto_();
   const g = $('pFotoProyGrid'); if (!g) return;
   g.innerHTML = prop.fotosProyecto.map((f,i)=>
     '<div class="photo-slot'+(f && f.data?' filled':'')+'">' +
-    (f && f.data ? '<img src="'+f.data+'" alt="Proyecto"><button class="del" onclick="prop.fotosProyecto['+i+'].data=null;renderFotoProy();renderProposal();schedulePropDraft()">✕</button>'
-            : '<label class="ph-add" for="pFotoProy'+i+'">📷 Foto '+(i+1)+'<br><span class="muted" style="font-size:0.68rem;">JPG, PNG — se comprime sola</span></label>') +
+    (f && f.data ? '<img src="'+f.data+'" alt="Proyecto"><button class="del" aria-label="Quitar foto" onclick="prop.fotosProyecto['+i+'].data=null;renderFotoProy();renderProposal();schedulePropDraft()">✕</button>'
+            : '<div class="ph-add"><b>Foto '+(i+1)+'</b><div class="ph-add-btns">' +
+              '<label for="pFotoProy'+i+'" onclick="prepararCamara_(\'pFotoProy'+i+'\',true)">📷 Tomar</label>' +
+              '<label for="pFotoProy'+i+'" onclick="prepararCamara_(\'pFotoProy'+i+'\',false)">🖼️ Galería</label></div></div>') +
     '<input type="file" id="pFotoProy'+i+'" accept="image/*" onchange="setFotoProyecto('+i+',this)">' +
     '</div>').join('');
 }
@@ -2790,14 +3315,28 @@ function setFotoProducto(idx, input){
 function renderFotosGrid(){
   $('pFotosGrid').innerHTML = prop.fotos.map((f,i)=>
     '<div class="photo-slot'+(f && f.data?' filled':'')+'">' +
-    (f && f.data ? '<img src="'+f.data+'" alt="Foto de producto"><button class="del" onclick="prop.fotos['+i+'].data=null;renderFotosGrid();renderProposal();schedulePropDraft()">✕</button>'
-            : '<label class="ph-add" for="pFoto'+i+'">📷 Foto '+(i+1)+'</label>') +
+    (f && f.data ? '<img src="'+f.data+'" alt="Foto de producto"><button class="del" aria-label="Quitar foto" onclick="prop.fotos['+i+'].data=null;renderFotosGrid();renderProposal();schedulePropDraft()">✕</button>'
+            : '<div class="ph-add"><b>Foto '+(i+1)+'</b><div class="ph-add-btns">' +
+              '<label for="pFoto'+i+'" onclick="prepararCamara_(\'pFoto'+i+'\',true)">📷 Tomar</label>' +
+              '<label for="pFoto'+i+'" onclick="prepararCamara_(\'pFoto'+i+'\',false)">🖼️ Galería</label></div></div>') +
     '<input type="file" id="pFoto'+i+'" accept="image/*" onchange="setFotoProducto('+i+',this)">' +
-    '<input placeholder="Descripción:" value="'+esc((f && f.desc) || '')+'" oninput="prop.fotos['+i+'].desc=this.value;scheduleProp()" style="font-size:0.75rem; padding:0.4rem 0.5rem;">' +
+    '<input placeholder="Descripción:" value="'+esc((f && f.desc) || '')+'" oninput="prop.fotos['+i+'].desc=this.value;scheduleProp()">' +
     '</div>'
   ).join('');
 }
 function addFotoSlot(){ if (prop.fotos.length >= 12) { notice('Máximo 12 fotos de productos.', false); return; } prop.fotos.push({data:null,desc:''}); renderFotosGrid(); schedulePropDraft(); }
+
+/* Etapa Móvil: muestra/oculta la vista previa del documento bajo el formulario */
+function alternarPreviewProp(){
+  const lay = $('propLayout'), btn = $('pBtnPreview');
+  if (!lay) return;
+  const abierta = lay.classList.toggle('preview-abierta');
+  if (btn) {
+    btn.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+    btn.textContent = abierta ? '✏️ Editar' : '👁️ Vista previa';
+  }
+  if (abierta) setTimeout(()=>{ const p = $('propPreview'); if (p) p.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
+}
 
 /* ----- partidas ----- */
 function parseNum(v){ return parseFloat(String(v==null?'':v).replace(/[^0-9.]/g,'')) || 0; }
@@ -2821,7 +3360,7 @@ function renderItemRows(){
     '<tr>' +
     '<td><select onchange="itemProduct('+i+',this.value)">'+productOptionsHTML(it.pid)+'</select></td>' +
     '<td><input value="'+esc(it.descripcion)+'" placeholder="Descripción / especificaciones" oninput="prop.items['+i+'].descripcion=this.value;updItem('+i+');scheduleProp()"></td>' +
-    '<td><input type="number" min="0" step="any" value="'+it.cantidad+'" oninput="prop.items['+i+'].cantidad=parseFloat(this.value)||0;updItem('+i+');scheduleProp()"></td>' +
+    '<td><input type="number" inputmode="decimal" min="0" step="any" value="'+it.cantidad+'" oninput="prop.items['+i+'].cantidad=parseFloat(this.value)||0;updItem('+i+');scheduleProp()"></td>' +
     '<td><input value="'+esc(it.unidad)+'" oninput="prop.items['+i+'].unidad=this.value;updItem('+i+');scheduleProp()"></td>' +
     '<td><input type="number" min="0" step="any" value="'+it.precio+'" oninput="prop.items['+i+'].precio=parseFloat(this.value)||0;updItem('+i+');scheduleProp()"></td>' +
     '<td class="imp" id="pImp'+i+'"></td>' +
@@ -3531,6 +4070,9 @@ function selectProduct(id){
     '</div>' +
     '<div style="margin-top:0.8rem;"><button class="btn btn-sm" onclick="showProductForm(\''+p.id+'\')">✎ Editar producto</button></div>';
   loadProductHistory(p.id);
+  // En celular la ficha y el kardex quedan debajo de la tabla: bajar a ellos
+  // para que al tocar un producto se vea de inmediato que si respondio.
+  if (window.innerWidth <= 950 && typeof scrollAFormulario === 'function') scrollAFormulario('invPhoto');
 }
 
 /* FASE 1: historial de movimientos del producto seleccionado (trazabilidad completa).
@@ -3959,18 +4501,19 @@ function showProductForm(id){
     '<div><label>Categoría</label><input id="pCat" value="'+esc(p?p.categoria:'')+'"></div>' +
     '<div><label>Subcategoría</label><input id="pSubcat" value="'+esc(p?p.subcategoria:'')+'"></div>' +
     '<div><label>Proveedor</label><input id="pProv" list="provList" autocomplete="off" value="'+esc(p?p.proveedor:'')+'"></div>' +
-    '<div><label>Costo</label><input type="number" id="pCosto" min="0" step="0.01" value="'+(p?p.costo:'')+'"></div>' +
-    '<div><label>Precio venta</label><input type="number" id="pPrecio" min="0" step="0.01" value="'+(p?p.precio:'')+'"></div>' +
+    '<div><label>Costo</label><input type="number" inputmode="decimal" id="pCosto" min="0" step="0.01" value="'+(p?p.costo:'')+'"></div>' +
+    '<div><label>Precio venta</label><input type="number" inputmode="decimal" id="pPrecio" min="0" step="0.01" value="'+(p?p.precio:'')+'"></div>' +
     '<div><label>Unidad</label><input id="pUnidad" value="'+esc(p?p.unidad:'pieza')+'"></div>' +
-    '<div><label>Stock mínimo</label><input type="number" id="pMin" min="0" value="'+(p?p.stock_minimo:'')+'"></div>' +
+    '<div><label>Stock mínimo</label><input type="number" inputmode="decimal" id="pMin" min="0" value="'+(p?p.stock_minimo:'')+'"></div>' +
     '<div><label>Moneda</label><select id="pMoneda"><option value="MXN"'+((!p||p.moneda==='MXN')?' selected':'')+'>MXN</option><option value="USD"'+(p&&p.moneda==='USD'?' selected':'')+'>USD</option></select></div>' +
     '<div><label>Estado</label><select id="pEstado"><option value="activo"'+((!p||p.estado!=='inactivo')?' selected':'')+'>Activo</option><option value="inactivo"'+(p&&p.estado==='inactivo'?' selected':'')+'>Inactivo</option></select></div>' +
     '</div>' +
     '<label>Fotografías (la 1ª es la principal; hasta 4 ángulos)</label>' +
     '<div class="gal-grid" id="galSlots"></div>' +
     '<div class="foto-uprow" style="margin-top:0.6rem;">' +
-    '<label class="btn btn-sm foto-pick">📁 Examinar<input type="file" id="pFotoFile" accept="image/*" multiple style="display:none" onchange="subirFotosGaleria(this.files);this.value=\'\';"></label>' +
-    '<div class="gal-drop" id="galDrop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();this.classList.remove(\'over\');if(event.dataTransfer.files.length)subirFotosGaleria(event.dataTransfer.files)">Arrastra las fotos aquí</div>' +
+    '<label class="btn btn-sm foto-pick" onclick="prepararCamara_(&quot;pFotoCam&quot;,true)">📷 Tomar foto<input type="file" id="pFotoCam" accept="image/*" capture="environment" style="display:none" onchange="subirFotosGaleria(this.files);this.value=\'\';"></label>' +
+    '<label class="btn btn-sm foto-pick">📁 Galería<input type="file" id="pFotoFile" accept="image/*" multiple style="display:none" onchange="subirFotosGaleria(this.files);this.value=\'\';"></label>' +
+    '<div class="gal-drop" id="galDrop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();this.classList.remove(\'over\');if(event.dataTransfer.files.length)subirFotosGaleria(event.dataTransfer.files)">Arrastra fotos aquí o usa los botones</div>' +
     '</div>' +
     '<label>Descripción</label><textarea id="pDesc" rows="2">'+esc(p?p.descripcion:'')+'</textarea>' +
     '<label>Notas internas</label><input id="pNotas" value="'+esc(p?p.notas:'')+'">' +
@@ -3978,7 +4521,8 @@ function showProductForm(id){
     '<button class="btn btn-solid btn-sm" onclick="saveProduct(\''+(p?p.id:'')+'\')">💾 Guardar</button> ' +
     '<button class="btn btn-sm" onclick="closeBizForms()">Cancelar</button></div></div>';
   galeriaInit(p);
-  (p ? $('pCodigo') : $('pCodigo')).focus();
+  if (window.innerWidth > 768) $('pCodigo').focus();
+  else if (typeof scrollAFormulario === 'function') scrollAFormulario('bizForms');
 }
 
 /* ----- Galeria de fotos del producto (principal + 3 angulos) -----
@@ -4155,10 +4699,11 @@ function showAdjustForm(pid){
   $('bizForms').innerHTML = '<div class="card-box"><p style="margin-bottom:0.5rem;"><strong>'+esc(p.nombre)+'</strong></p><div class="row">' +
     '<div><label>Almacén *</label><select id="mAlmacen">'+biz.almacenes.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('')+'</select></div>' +
     '<div><label>Tipo *</label><select id="mTipo"><option value="entrada">Entrada (compra/mercancía)</option><option value="salida">Salida (merma/uso)</option><option value="ajuste">Ajuste (fijar cantidad exacta)</option></select></div>' +
-    '<div><label>Cantidad *</label><input type="number" id="mCant" min="0" step="0.01"></div>' +
+    '<div><label>Cantidad *</label><input type="number" inputmode="decimal" id="mCant" min="0" step="0.01"></div>' +
     '</div><label>Notas</label><input id="mNotas" placeholder="Ej. Compra a proveedor X, merma..."><div class="toolbar" style="margin-top:1rem;">' +
     '<button class="btn btn-solid btn-sm" onclick="saveAdjust(\''+p.id+'\')">💾 Aplicar</button> ' +
     '<button class="btn btn-sm" onclick="closeBizForms()">Cancelar</button></div></div>';
+  if (typeof scrollAFormulario === 'function') scrollAFormulario('bizForms');
 }
 
 /* Aviso en el panel cuando el backend reporta productos en/bajo su mínimo. */
@@ -4287,7 +4832,7 @@ function renderMovItems(){
   const ajuste = $('mTipoMov') && $('mTipoMov').value==='ajuste';
   const esTraspaso = $('mTipoMov') && $('mTipoMov').value==='traspaso';
   const ori = $('mAlmacen') ? $('mAlmacen').value : '';
-  box.innerHTML = (movItems.length ? '<div class="item-row" style="opacity:.65;"><input value="Producto" disabled>' +
+  box.innerHTML = (movItems.length ? '<div class="item-row item-row-head" style="opacity:.65;"><input value="Producto" disabled>' +
     '<input type="text" value="'+(ajuste?'Cantidad exacta':'Cantidad')+'" disabled>' +
     (conCosto?'<input type="text" value="Costo unit." disabled>':'') +
     (esTraspaso?'<input type="text" value="Disp. en origen" disabled>':'') +
@@ -4299,11 +4844,11 @@ function renderMovItems(){
       // en los demas tipos solo totales: un rebuild aqui rompe la captura
       // encadenada de inputs (el blur de uno reconstruye los demas).
       return '<div class="item-row">' +
-      '<input value="'+esc(it.codigo?it.codigo+' · ':'')+esc(it.nombre)+'" disabled>' +
-      '<input type="number" min="0.01" step="0.01" value="'+it.cantidad+'" style="'+(mal?'border-color:#c0392b;':'')+'" onchange="movItems['+i+'].cantidad=parseFloat(this.value)||1; '+(esTraspaso?'renderMovItems()':'renderMovTotals()')+'">' +
-      (conCosto?'<input type="number" min="0" step="0.01" value="'+it.costo_unit+'" onchange="movItems['+i+'].costo_unit=parseFloat(this.value)||0; renderMovTotals()">':'') +
-      (esTraspaso?'<input type="text" value="'+disp+(mal?' ⚠️ insuficiente':'')+'" disabled>':'') +
-      '<button class="del" onclick="movItems.splice('+i+',1); renderMovItems()">✕</button></div>';
+      '<input value="'+esc(it.codigo?it.codigo+' · ':'')+esc(it.nombre)+'" disabled aria-label="Producto">' +
+      '<input type="number" inputmode="decimal" aria-label="'+(ajuste?'Cantidad exacta':'Cantidad')+'" min="0.01" step="0.01" value="'+it.cantidad+'" style="'+(mal?'border-color:#c0392b;':'')+'" onchange="movItems['+i+'].cantidad=parseFloat(this.value)||1; '+(esTraspaso?'renderMovItems()':'renderMovTotals()')+'">' +
+      (conCosto?'<input type="number" inputmode="decimal" aria-label="Costo unitario" min="0" step="0.01" value="'+it.costo_unit+'" onchange="movItems['+i+'].costo_unit=parseFloat(this.value)||0; renderMovTotals()">':'') +
+      (esTraspaso?'<input type="text" aria-label="Disponible en origen" value="'+disp+(mal?' ⚠️ insuficiente':'')+'" disabled>':'') +
+      '<button class="del" aria-label="Quitar producto" onclick="movItems.splice('+i+',1); renderMovItems()">✕</button></div>';
     }).join('');
   renderMovTotals();
 }
@@ -4477,13 +5022,13 @@ function addOCItem(pid){
   renderOCItems();
 }
 function renderOCItems(){
-  $('ocItems').innerHTML = ocItems.length ? '<table style="width:100%;"><thead><tr><th>Producto</th><th style="width:90px;">Cantidad</th><th style="width:110px;">Costo unit.</th><th style="width:80px;">Importe</th><th></th></tr></thead><tbody>' +
+  $('ocItems').innerHTML = ocItems.length ? '<div class="table-scroll"><table style="width:100%;"><thead><tr><th>Producto</th><th style="width:90px;">Cantidad</th><th style="width:110px;">Costo unit.</th><th style="width:80px;">Importe</th><th></th></tr></thead><tbody>' +
     ocItems.map((it,i)=>'<tr><td>'+esc(it.nombre)+'</td>' +
-      '<td><input type="number" min="1" value="'+it.cantidad+'" onchange="ocItems['+i+'].cantidad=parseFloat(this.value)||1; renderOCItems()"></td>' +
-      '<td><input type="number" min="0" step="0.01" value="'+it.costo_unit+'" onchange="ocItems['+i+'].costo_unit=parseFloat(this.value)||0; renderOCItems()"></td>' +
+      '<td><input type="number" inputmode="decimal" aria-label="Cantidad" min="1" value="'+it.cantidad+'" onchange="ocItems['+i+'].cantidad=parseFloat(this.value)||1; renderOCItems()"></td>' +
+      '<td><input type="number" inputmode="decimal" aria-label="Costo unitario" min="0" step="0.01" value="'+it.costo_unit+'" onchange="ocItems['+i+'].costo_unit=parseFloat(this.value)||0; renderOCItems()"></td>' +
       '<td>'+fmtMoney(it.cantidad*it.costo_unit)+'</td>' +
-      '<td><button class="del" onclick="ocItems.splice('+i+',1); renderOCItems()">✕</button></td></tr>').join('') +
-    '</tbody></table>' : '<p class="muted" style="font-size:0.75rem;">Sin productos todavía.</p>';
+      '<td><button class="del" aria-label="Quitar producto" onclick="ocItems.splice('+i+',1); renderOCItems()">✕</button></td></tr>').join('') +
+    '</tbody></table></div>' : '<p class="muted" style="font-size:0.75rem;">Sin productos todavía.</p>';
   updateOCTotals();
 }
 function ocTotalsCalc(){
@@ -4524,13 +5069,14 @@ function showRecepForm(id){
   const o = ocCache.filter(x=>String(x.id)===String(id))[0];
   if (!o) return;
   $('ocForms').innerHTML = '<div class="card-box"><p style="margin-bottom:0.5rem;"><strong>Recibir mercancía — '+esc(o.folio)+'</strong> <span class="muted">'+esc(o.proveedor)+' · almacén '+esc(o.almacen)+'</span></p>' +
-    '<table style="width:100%;"><thead><tr><th>Producto</th><th>Pedido</th><th>Recibido</th><th>Pendiente</th><th style="width:110px;">A recibir</th></tr></thead><tbody>' +
+    '<div class="table-scroll"><table style="width:100%;"><thead><tr><th>Producto</th><th>Pedido</th><th>Recibido</th><th>Pendiente</th><th style="width:110px;">A recibir</th></tr></thead><tbody>' +
     o.partidas.map((p,i)=>'<tr><td>'+esc(p.producto)+'</td><td>'+esc(p.cantidad)+'</td><td>'+esc(p.recibido)+'</td><td>'+esc(p.pendiente)+'</td>' +
-      '<td><input type="number" id="rec'+i+'" min="0" max="'+p.pendiente+'" step="0.01" value="'+(p.pendiente||0)+'"'+(p.pendiente?'':' disabled')+'></td></tr>').join('') +
-    '</tbody></table>' +
+      '<td><input type="number" inputmode="decimal" id="rec'+i+'" min="0" max="'+p.pendiente+'" step="0.01" value="'+(p.pendiente||0)+'"'+(p.pendiente?'':' disabled')+'></td></tr>').join('') +
+    '</tbody></table></div>' +
     '<p class="muted" style="font-size:0.72rem;margin-top:0.4rem;">Al guardar, cada recepción genera una ENTRADA de inventario trazable vinculada a esta OC, y se actualiza el último costo del producto.</p>' +
     '<div class="toolbar" style="margin-top:0.8rem;"><button class="btn btn-solid btn-sm" onclick="saveRecepcion(\''+o.id+'\')">💾 Registrar recepción</button> ' +
     '<button class="btn btn-sm" onclick="$(\'ocForms\').innerHTML=\'\'">Cancelar</button></div></div>';
+  if (typeof scrollAFormulario === 'function') scrollAFormulario('ocForms');
 }
 function saveRecepcion(ocId){
   const o = ocCache.filter(x=>String(x.id)===String(ocId))[0];
@@ -4729,10 +5275,10 @@ function addSaleItem(pid){
 function renderSaleItems(){
   $('sItems').innerHTML = saleItems.map((it,i)=>
     '<div class="item-row">' +
-    '<input value="'+esc(it.nombre)+'" disabled>' +
-    '<input type="number" min="1" value="'+it.cantidad+'" onchange="saleItems['+i+'].cantidad=parseFloat(this.value)||1; updateSaleTotal()">' +
-    '<input type="number" min="0" step="0.01" value="'+it.precio+'" onchange="saleItems['+i+'].precio=parseFloat(this.value)||0; updateSaleTotal()">' +
-    '<button class="del" onclick="saleItems.splice('+i+',1); renderSaleItems()">✕</button></div>'
+    '<input value="'+esc(it.nombre)+'" disabled aria-label="Producto">' +
+    '<input type="number" inputmode="decimal" min="1" step="1" value="'+it.cantidad+'" aria-label="Cantidad" onchange="saleItems['+i+'].cantidad=parseFloat(this.value)||1; updateSaleTotal()">' +
+    '<input type="number" inputmode="decimal" min="0" step="0.01" value="'+it.precio+'" aria-label="Precio unitario" onchange="saleItems['+i+'].precio=parseFloat(this.value)||0; updateSaleTotal()">' +
+    '<button class="del" aria-label="Quitar producto" onclick="saleItems.splice('+i+',1); renderSaleItems()">✕</button></div>'
   ).join('');
   updateSaleTotal();
 }
@@ -4904,12 +5450,12 @@ function gInvAgregarFila(){
   div.className = 'row g-inv-fila';
   div.style.alignItems = 'flex-end';
   div.innerHTML =
-    '<div style="flex:2;min-width:200px;"><label>Producto</label><div style="display:flex;gap:0.4rem;align-items:center;">'+
-    '<input type="hidden" class="gInvPid"><span class="gInvNom muted" style="flex:1;font-size:0.8rem;">— elegir —</span>'+
+    '<div class="g-inv-prod"><label>Producto</label><div style="display:flex;gap:0.4rem;align-items:center;">'+
+    '<input type="hidden" class="gInvPid"><span class="gInvNom muted" style="flex:1;font-size:0.85rem;min-width:0;">— elegir —</span>'+
     '<button class="btn btn-sm" type="button" onclick="gInvElegir(this)">Elegir…</button></div></div>'+
-    '<div><label>Cantidad *</label><input type="number" class="gInvCant" min="0" step="any" placeholder="0" style="width:90px;"></div>'+
-    '<div><label>Costo por pieza</label><input type="text" class="gInvCosto" inputmode="decimal" placeholder="0.00" oninput="mascaraMonto(this)" style="width:110px;"></div>'+
-    '<div><button class="btn btn-danger btn-sm" type="button" onclick="this.closest(\'.g-inv-fila\').remove()" title="Quitar">✕</button></div>';
+    '<div class="g-inv-cant"><label>Cantidad *</label><input type="number" inputmode="decimal" class="gInvCant" min="0" step="any" placeholder="0"></div>'+
+    '<div class="g-inv-costo"><label>Costo por pieza</label><input type="text" class="gInvCosto" inputmode="decimal" placeholder="0.00" oninput="mascaraMonto(this)"></div>'+
+    '<div class="g-inv-del"><label>&nbsp;</label><button class="btn btn-danger btn-sm" type="button" onclick="this.closest(\'.g-inv-fila\').remove()" title="Quitar" aria-label="Quitar producto">✕</button></div>';
   box.appendChild(div);
 }
 function gInvElegir(btn){
@@ -5406,9 +5952,9 @@ function loadRetiros(){
       : '<tr><td colspan="6" class="muted">Sin retiros en el rango.</td></tr>';
     const grupos = d.grupos || [];
     if (gBody) gBody.innerHTML = grupos.length
-      ? '<p class="muted" style="margin:0.3rem 0;">Agrupado por '+esc(agrupar)+':</p><table><tbody>' + grupos.map(g=>
+      ? '<p class="muted" style="margin:0.3rem 0;">Agrupado por '+esc(agrupar)+':</p><div class="table-scroll"><table><tbody>' + grupos.map(g=>
         '<tr><td>'+esc(g.periodo)+'</td><td style="text-align:right;" class="muted">'+fmtNum_(g.movimientos)+' mov.</td>' +
-        '<td style="text-align:right;" class="gold">'+f(g.monto_base)+'</td></tr>').join('') + '</tbody></table>'
+        '<td style="text-align:right;" class="gold">'+f(g.monto_base)+'</td></tr>').join('') + '</tbody></table></div>'
       : '';
   }).catch(()=>{
     if (tot) tot.innerHTML = '<p class="muted">Error de conexión.</p>';
@@ -5473,11 +6019,11 @@ function loadAlertas(){
     box.innerHTML = '<div class="card-box" style="border-left:3px solid #e37c7c;"><strong>'+als.length+' alerta(s):</strong> <span class="muted">' +
       als.length + ' pendiente(s) — ' + als.filter(a=>a.prioridad==='CRITICA').length + ' crítica(s), ' +
       als.filter(a=>a.prioridad==='ALTA').length + ' alta(s), ' + als.filter(a=>a.prioridad==='MEDIA').length + ' media(s).</span>' +
-      '<table style="margin-top:0.6rem;"><tbody>' + als.slice(0, 15).map(a=>
+      '<div class="table-scroll"><table style="margin-top:0.6rem;"><tbody>' + als.slice(0, 15).map(a=>
         '<tr><td style="white-space:nowrap;"><span style="color:'+(colorP[a.prioridad]||'#e8b96a')+';font-weight:700;font-size:0.7rem;">'+esc(a.prioridad)+'</span></td>' +
         '<td style="font-size:0.85rem;">'+esc(a.detalle)+'</td></tr>').join('') +
       (als.length > 15 ? '<tr><td colspan="2" class="muted">… y '+(als.length-15)+' más (revísalas en su módulo).</td></tr>' : '') +
-      '</tbody></table></div>';
+      '</tbody></table></div></div>';
   }).catch(()=>{});
 }
 function fillPnlProyectos(){

@@ -178,6 +178,9 @@ function selectProduct(id){
     '</div>' +
     '<div style="margin-top:0.8rem;"><button class="btn btn-sm" onclick="showProductForm(\''+p.id+'\')">✎ Editar producto</button></div>';
   loadProductHistory(p.id);
+  // En celular la ficha y el kardex quedan debajo de la tabla: bajar a ellos
+  // para que al tocar un producto se vea de inmediato que si respondio.
+  if (window.innerWidth <= 950 && typeof scrollAFormulario === 'function') scrollAFormulario('invPhoto');
 }
 
 /* FASE 1: historial de movimientos del producto seleccionado (trazabilidad completa).
@@ -606,18 +609,19 @@ function showProductForm(id){
     '<div><label>Categoría</label><input id="pCat" value="'+esc(p?p.categoria:'')+'"></div>' +
     '<div><label>Subcategoría</label><input id="pSubcat" value="'+esc(p?p.subcategoria:'')+'"></div>' +
     '<div><label>Proveedor</label><input id="pProv" list="provList" autocomplete="off" value="'+esc(p?p.proveedor:'')+'"></div>' +
-    '<div><label>Costo</label><input type="number" id="pCosto" min="0" step="0.01" value="'+(p?p.costo:'')+'"></div>' +
-    '<div><label>Precio venta</label><input type="number" id="pPrecio" min="0" step="0.01" value="'+(p?p.precio:'')+'"></div>' +
+    '<div><label>Costo</label><input type="number" inputmode="decimal" id="pCosto" min="0" step="0.01" value="'+(p?p.costo:'')+'"></div>' +
+    '<div><label>Precio venta</label><input type="number" inputmode="decimal" id="pPrecio" min="0" step="0.01" value="'+(p?p.precio:'')+'"></div>' +
     '<div><label>Unidad</label><input id="pUnidad" value="'+esc(p?p.unidad:'pieza')+'"></div>' +
-    '<div><label>Stock mínimo</label><input type="number" id="pMin" min="0" value="'+(p?p.stock_minimo:'')+'"></div>' +
+    '<div><label>Stock mínimo</label><input type="number" inputmode="decimal" id="pMin" min="0" value="'+(p?p.stock_minimo:'')+'"></div>' +
     '<div><label>Moneda</label><select id="pMoneda"><option value="MXN"'+((!p||p.moneda==='MXN')?' selected':'')+'>MXN</option><option value="USD"'+(p&&p.moneda==='USD'?' selected':'')+'>USD</option></select></div>' +
     '<div><label>Estado</label><select id="pEstado"><option value="activo"'+((!p||p.estado!=='inactivo')?' selected':'')+'>Activo</option><option value="inactivo"'+(p&&p.estado==='inactivo'?' selected':'')+'>Inactivo</option></select></div>' +
     '</div>' +
     '<label>Fotografías (la 1ª es la principal; hasta 4 ángulos)</label>' +
     '<div class="gal-grid" id="galSlots"></div>' +
     '<div class="foto-uprow" style="margin-top:0.6rem;">' +
-    '<label class="btn btn-sm foto-pick">📁 Examinar<input type="file" id="pFotoFile" accept="image/*" multiple style="display:none" onchange="subirFotosGaleria(this.files);this.value=\'\';"></label>' +
-    '<div class="gal-drop" id="galDrop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();this.classList.remove(\'over\');if(event.dataTransfer.files.length)subirFotosGaleria(event.dataTransfer.files)">Arrastra las fotos aquí</div>' +
+    '<label class="btn btn-sm foto-pick" onclick="prepararCamara_(&quot;pFotoCam&quot;,true)">📷 Tomar foto<input type="file" id="pFotoCam" accept="image/*" capture="environment" style="display:none" onchange="subirFotosGaleria(this.files);this.value=\'\';"></label>' +
+    '<label class="btn btn-sm foto-pick">📁 Galería<input type="file" id="pFotoFile" accept="image/*" multiple style="display:none" onchange="subirFotosGaleria(this.files);this.value=\'\';"></label>' +
+    '<div class="gal-drop" id="galDrop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();this.classList.remove(\'over\');if(event.dataTransfer.files.length)subirFotosGaleria(event.dataTransfer.files)">Arrastra fotos aquí o usa los botones</div>' +
     '</div>' +
     '<label>Descripción</label><textarea id="pDesc" rows="2">'+esc(p?p.descripcion:'')+'</textarea>' +
     '<label>Notas internas</label><input id="pNotas" value="'+esc(p?p.notas:'')+'">' +
@@ -625,7 +629,8 @@ function showProductForm(id){
     '<button class="btn btn-solid btn-sm" onclick="saveProduct(\''+(p?p.id:'')+'\')">💾 Guardar</button> ' +
     '<button class="btn btn-sm" onclick="closeBizForms()">Cancelar</button></div></div>';
   galeriaInit(p);
-  (p ? $('pCodigo') : $('pCodigo')).focus();
+  if (window.innerWidth > 768) $('pCodigo').focus();
+  else if (typeof scrollAFormulario === 'function') scrollAFormulario('bizForms');
 }
 
 /* ----- Galeria de fotos del producto (principal + 3 angulos) -----
@@ -802,10 +807,11 @@ function showAdjustForm(pid){
   $('bizForms').innerHTML = '<div class="card-box"><p style="margin-bottom:0.5rem;"><strong>'+esc(p.nombre)+'</strong></p><div class="row">' +
     '<div><label>Almacén *</label><select id="mAlmacen">'+biz.almacenes.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('')+'</select></div>' +
     '<div><label>Tipo *</label><select id="mTipo"><option value="entrada">Entrada (compra/mercancía)</option><option value="salida">Salida (merma/uso)</option><option value="ajuste">Ajuste (fijar cantidad exacta)</option></select></div>' +
-    '<div><label>Cantidad *</label><input type="number" id="mCant" min="0" step="0.01"></div>' +
+    '<div><label>Cantidad *</label><input type="number" inputmode="decimal" id="mCant" min="0" step="0.01"></div>' +
     '</div><label>Notas</label><input id="mNotas" placeholder="Ej. Compra a proveedor X, merma..."><div class="toolbar" style="margin-top:1rem;">' +
     '<button class="btn btn-solid btn-sm" onclick="saveAdjust(\''+p.id+'\')">💾 Aplicar</button> ' +
     '<button class="btn btn-sm" onclick="closeBizForms()">Cancelar</button></div></div>';
+  if (typeof scrollAFormulario === 'function') scrollAFormulario('bizForms');
 }
 
 /* Aviso en el panel cuando el backend reporta productos en/bajo su mínimo. */
@@ -934,7 +940,7 @@ function renderMovItems(){
   const ajuste = $('mTipoMov') && $('mTipoMov').value==='ajuste';
   const esTraspaso = $('mTipoMov') && $('mTipoMov').value==='traspaso';
   const ori = $('mAlmacen') ? $('mAlmacen').value : '';
-  box.innerHTML = (movItems.length ? '<div class="item-row" style="opacity:.65;"><input value="Producto" disabled>' +
+  box.innerHTML = (movItems.length ? '<div class="item-row item-row-head" style="opacity:.65;"><input value="Producto" disabled>' +
     '<input type="text" value="'+(ajuste?'Cantidad exacta':'Cantidad')+'" disabled>' +
     (conCosto?'<input type="text" value="Costo unit." disabled>':'') +
     (esTraspaso?'<input type="text" value="Disp. en origen" disabled>':'') +
@@ -946,11 +952,11 @@ function renderMovItems(){
       // en los demas tipos solo totales: un rebuild aqui rompe la captura
       // encadenada de inputs (el blur de uno reconstruye los demas).
       return '<div class="item-row">' +
-      '<input value="'+esc(it.codigo?it.codigo+' · ':'')+esc(it.nombre)+'" disabled>' +
-      '<input type="number" min="0.01" step="0.01" value="'+it.cantidad+'" style="'+(mal?'border-color:#c0392b;':'')+'" onchange="movItems['+i+'].cantidad=parseFloat(this.value)||1; '+(esTraspaso?'renderMovItems()':'renderMovTotals()')+'">' +
-      (conCosto?'<input type="number" min="0" step="0.01" value="'+it.costo_unit+'" onchange="movItems['+i+'].costo_unit=parseFloat(this.value)||0; renderMovTotals()">':'') +
-      (esTraspaso?'<input type="text" value="'+disp+(mal?' ⚠️ insuficiente':'')+'" disabled>':'') +
-      '<button class="del" onclick="movItems.splice('+i+',1); renderMovItems()">✕</button></div>';
+      '<input value="'+esc(it.codigo?it.codigo+' · ':'')+esc(it.nombre)+'" disabled aria-label="Producto">' +
+      '<input type="number" inputmode="decimal" aria-label="'+(ajuste?'Cantidad exacta':'Cantidad')+'" min="0.01" step="0.01" value="'+it.cantidad+'" style="'+(mal?'border-color:#c0392b;':'')+'" onchange="movItems['+i+'].cantidad=parseFloat(this.value)||1; '+(esTraspaso?'renderMovItems()':'renderMovTotals()')+'">' +
+      (conCosto?'<input type="number" inputmode="decimal" aria-label="Costo unitario" min="0" step="0.01" value="'+it.costo_unit+'" onchange="movItems['+i+'].costo_unit=parseFloat(this.value)||0; renderMovTotals()">':'') +
+      (esTraspaso?'<input type="text" aria-label="Disponible en origen" value="'+disp+(mal?' ⚠️ insuficiente':'')+'" disabled>':'') +
+      '<button class="del" aria-label="Quitar producto" onclick="movItems.splice('+i+',1); renderMovItems()">✕</button></div>';
     }).join('');
   renderMovTotals();
 }

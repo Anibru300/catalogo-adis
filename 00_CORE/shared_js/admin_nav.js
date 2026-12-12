@@ -37,9 +37,55 @@ document.addEventListener('keydown', e=>{
   else if (e.key === 'Escape') cerrarCmdk();
 });
 
+/* ---------- Etapa Móvil (2026-12-11): menú acordeón + hoja de captura rápida ---------- */
+function alternarMenuMovil(){
+  const nav = $('mainMenu');
+  if (!nav) return;
+  const abrir = !nav.classList.contains('open');
+  nav.classList.toggle('open', abrir);
+  alternarCapturaRapida(false);
+  if (abrir && window.innerWidth <= 768) {
+    // En celular el menu se abre arriba: llevarlo a la vista si el usuario iba abajo.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+document.addEventListener('toggle', (e) => {
+  const g = e.target;
+  if (window.innerWidth <= 768 && g && g.classList && g.classList.contains('mgroup') && g.open) {
+    document.querySelectorAll('#mainMenu .mgroup[open]').forEach(otro => { if (otro !== g) otro.removeAttribute('open'); });
+  }
+}, true);
+
+function alternarCapturaRapida(forzar){
+  const sheet = $('capturaSheet'), fondo = $('capturaBackdrop');
+  if (!sheet || !fondo) return;
+  const abrir = typeof forzar === 'boolean' ? forzar : sheet.classList.contains('hidden');
+  sheet.classList.toggle('hidden', !abrir);
+  fondo.classList.toggle('hidden', !abrir);
+  if (abrir) { const nav = $('mainMenu'); if (nav) nav.classList.remove('open'); }
+}
+function accionCapturaRapida(destino){
+  alternarCapturaRapida(false);
+  if (destino === 'movimiento') {
+    showTab('inventory');
+    showMovForm('entrada');
+    return;
+  }
+  showTab(destino);
+  if (destino === 'sales' || destino === 'cobros' || destino === 'expenses') {
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60);
+  }
+}
+
 function showTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
   document.querySelectorAll('.mgroup').forEach(g=>{ g.removeAttribute('open'); g.classList.toggle('active', (g.dataset.group||'').split(' ').indexOf(name)!==-1); });
+  document.querySelectorAll('#bottomNav [data-btab]').forEach(b=>{
+    const t = b.dataset.btab;
+    const activo = t === name || (t === 'proposal' && name === 'quotes');
+    b.classList.toggle('active', activo);
+  });
+  if (typeof alternarCapturaRapida === 'function') alternarCapturaRapida(false);
   const nav = $('mainMenu'); if (nav) nav.classList.remove('open');
   ['dash','leads','clientes','quotes','proposal','inventory','oc','sales','proyectos','cobros','fijos','expenses','control','pnl','reviews','analytics','flujocaja','flow','logs','ayuda'].forEach(n=>$('tab-'+n).classList.toggle('hidden', n!==name));
   if (name==='dash') loadDash();

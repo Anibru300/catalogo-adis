@@ -1,0 +1,54 @@
+{
+  "id": "./admin.html",
+  "name": "Panel ADIS · Administración",
+  "short_name": "Panel ADIS",
+  "description": "Control del negocio ADIS: ventas, gastos, inventario, cobros y cotizaciones.",
+  "start_url": "./admin.html?origen=pwa",
+  "scope": "./admin.html",
+  "display": "standalone",
+  "background_color": "#F6F3EC",
+  "theme_color": "#0F0F0F",
+  "lang": "es",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    {
+      "src": "./icons/admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/admin-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Registrar gasto",
+      "short_name": "Nuevo gasto",
+      "url": "./admin.html?tab=expenses",
+      "icons": [{ "src": "./icons/admin-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Nueva cotización",
+      "short_name": "Cotizar",
+      "url": "./admin.html?tab=proposal",
+      "icons": [{ "src": "./icons/admin-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Registrar ingreso",
+      "short_name": "Ingreso",
+      "url": "./admin.html?tab=cobros",
+      "icons": [{ "src": "./icons/admin-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

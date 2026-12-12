@@ -150,8 +150,10 @@ Cadena final: backend Google → MyMemory → gtx directo → texto ES original.
 Solo frontend (Pages): con el push a `main` el workflow publica `public/`.
 ~~**El backend NO cambió**~~ — **ACTUALIZACIÓN (noche, §8): el backend SÍ se
 redeployó con el endpoint `traducir` en producción.**
-Pendiente del dueño (heredados): rotar `ADMIN_CLAVE` (GUIA_DESPLIEGUE §2) y
-borrar el archivo «reparación» del editor de Apps Script.
+Pendiente del dueño (heredados): ~~rotar `ADMIN_CLAVE`~~ ✅ **REALIZADO**
+(confirmado por el dueño el 2026-12-11) y borrar el archivo «reparación» del
+editor de Apps Script (incluido en la limpieza del 2026-12-11, ver
+`RESUMEN_SESION_2026-12-11.md`).
 
 ## 8. DESPLIEGUE DEL BACKEND — ENDPOINT `traducir` (noche del 07→08)
 
@@ -195,8 +197,10 @@ Commit `ea69cfe` (push a `main` → Pages publica solo `public/`).
   negro que integra con el tema oscuro #0F0F0F del sitio). Al conservar el
   nombre del archivo, **todas las páginas ES/EN, favicon, og:image y JSON-LD
   quedaron navideños sin regenerar HTML**.
-- **Icono móvil**: no hay PWA ni manifest; el icono al guardar shortcut es el
-  mismo PNG — quedó navideño también.
+- **Icono móvil**: al 2026-12-07 no había PWA ni manifest (el shortcut usaba el
+  mismo PNG). **Actualización 2026-12-11**: ya existe PWA instalable del panel
+  con íconos propios generados desde el logo permanente (`LOGO ADIS normal.png`),
+  independientes del logo de temporada (ver `RESUMEN_SESION_2026-12-11.md`).
 - Versión normal resguardada como `LOGO ADIS normal.png/.webp`: la usa el
   **PDF de cotización** (`cotizador_pro.js`, documento formal). El **login del
   panel admin** quedó navideño (a petición del dueño).
@@ -278,9 +282,11 @@ páginas referencian el archivo por nombre).
 se borre de la rama — recuperar con `git show ea69cfe:"assets/logo de navidad.jpeg" > "logo de navidad.jpeg"`.
 
 ### 10.5 Pendientes heredados (no olvidar)
-- Rotar `ADMIN_CLAVE` periódicamente (GUIA_DESPLIEGUE §2); está en Script
+- ~~Rotar `ADMIN_CLAVE`~~ ✅ **REALIZADO** (confirmado 2026-12-11). Mantener la
+  costumbre de rotarla periódicamente (GUIA_DESPLIEGUE §2): vive en Script
   Properties del proyecto — nunca en el repo.
-- Quitar el diagnóstico temporal del endpoint `traducir`
-  (`detalle: {gtx_1, gtx_2, mymemory}` en el `ok:false`) cuando el endpoint
-  lleve un tiempo estable.
-- Borrar del editor de Apps Script cualquier archivo temporal de «reparación».
+- ~~Quitar el diagnóstico temporal del endpoint `traducir`~~ ✅ **HECHO en código
+  el 2026-12-11** (ahora solo deja `log_('traducir_error', ...)` en la bitácora;
+  se activa al pegar `admin/apps-script.gs` y redeployar).
+- Borrar del editor de Apps Script cualquier archivo temporal de «reparación»
+  (paso manual incluido en la guía del 2026-12-11).

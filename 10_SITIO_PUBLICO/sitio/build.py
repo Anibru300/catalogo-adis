@@ -36,17 +36,9 @@ def main():
     # Panel de administracion (archivo estatico; no se traduce ni va al sitemap)
     # M4 fix: ensamblar admin/index.html desde los modulos ANTES de copiarlo,
     # para que los cambios en los .js/plantilla se reflejen en cada build.
+    # --public inyecta plataforma.json y copia tambien la PWA del panel.
     import subprocess, sys
-    subprocess.run([sys.executable, str(BASE_DIR / '50_BUILD' / 'build_admin.py')], check=True)
-    admin_src = BASE_DIR / 'admin' / 'index.html'
-    if admin_src.exists():
-        # M1: inyectar config central en la copia (salida identica si los valores no cambiaron)
-        # Bytes->str->bytes para preservar finales de linea exactos (autocrlf).
-        admin_html = admin_src.read_bytes().decode('utf-8')
-        admin_html = re.sub(r"(API_URL:\s*')[^']*(')", lambda m: m.group(1) + PLATAFORMA['url_backend'] + m.group(2), admin_html, count=1)
-        admin_html = re.sub(r"(WHATSAPP:\s*')[^']*(')", lambda m: m.group(1) + PLATAFORMA['whatsapp'] + m.group(2), admin_html, count=1)
-        (OUTPUT_DIR / 'admin.html').write_bytes(admin_html.encode('utf-8'))
-        print("admin.html copiado al sitio (config inyectada desde 00_CORE/config/plataforma.json)")
+    subprocess.run([sys.executable, str(BASE_DIR / '50_BUILD' / 'build_admin.py'), '--public'], check=True)
 
     for lang in ('es', 'en'):
         set_lang(lang)

@@ -4,8 +4,13 @@
 
 - Backend: `apps-script.gs` login/logout/me (L780-797); token UUID 8h CacheService;
   limite 5 intentos/10 min.
-- Frontend: sessionStorage `adis_admin_token`/`adis_admin_user`; manejarSesion()
-  re-login automatico (`admin/index.html` L979).
+- Frontend: `localStorage` `adis_admin_token`/`adis_admin_user` (migrado desde
+  `sessionStorage` en la Etapa Móvil 2026-12-11 para que la PWA instalada no
+  pierda la sesión al cerrarse; `leerSesionLocal()` migra el valor viejo).
+  `manejarSesion()` re-login automatico si el servidor responde `TOKEN_INVALIDO`.
 - Rol unico (admin plano). Endpoints publicos: login, logout, lead, track, reviews.
 
-**Pendiente del dueno**: rotar ADMIN_CLAVE (expuesta en repo). Ver CONTEXTO_GLOBAL.md §4.
+**Rotación de `ADMIN_CLAVE`: ✅ REALIZADA** (confirmada por el dueño el 2026-12-11).
+La clave vive únicamente en Script Properties (modelo fail-closed). Para futuras
+rotaciones: editar la property `ADMIN_CLAVE` + `60_DATA/credenciales.local.json`
+(sin redeploy). Ver `00_CORE/backend/GUIA_DESPLIEGUE.md` §2 y `CONTEXTO_GLOBAL.md` §4.

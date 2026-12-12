@@ -18,10 +18,10 @@ function addSaleItem(pid){
 function renderSaleItems(){
   $('sItems').innerHTML = saleItems.map((it,i)=>
     '<div class="item-row">' +
-    '<input value="'+esc(it.nombre)+'" disabled>' +
-    '<input type="number" min="1" value="'+it.cantidad+'" onchange="saleItems['+i+'].cantidad=parseFloat(this.value)||1; updateSaleTotal()">' +
-    '<input type="number" min="0" step="0.01" value="'+it.precio+'" onchange="saleItems['+i+'].precio=parseFloat(this.value)||0; updateSaleTotal()">' +
-    '<button class="del" onclick="saleItems.splice('+i+',1); renderSaleItems()">✕</button></div>'
+    '<input value="'+esc(it.nombre)+'" disabled aria-label="Producto">' +
+    '<input type="number" inputmode="decimal" min="1" step="1" value="'+it.cantidad+'" aria-label="Cantidad" onchange="saleItems['+i+'].cantidad=parseFloat(this.value)||1; updateSaleTotal()">' +
+    '<input type="number" inputmode="decimal" min="0" step="0.01" value="'+it.precio+'" aria-label="Precio unitario" onchange="saleItems['+i+'].precio=parseFloat(this.value)||0; updateSaleTotal()">' +
+    '<button class="del" aria-label="Quitar producto" onclick="saleItems.splice('+i+',1); renderSaleItems()">✕</button></div>'
   ).join('');
   updateSaleTotal();
 }

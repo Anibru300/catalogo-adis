@@ -10,7 +10,9 @@
 - Stack: generador Python estático → `public/` (GitHub Pages) + panel HTML/JS +
   backend Google Apps Script (V8) sobre Google Sheets.
 - Repo: `https://github.com/Anibru300/catalogo-adis.git` · Sitio: `https://xn--adis-diseo-19a.com/`
-- Última sincronización de este documento: **2026-11-07** (Etapa 2: gasto-mercancia ↔ stock; commit pendiente de Etapa 1 `4fbc01b` como base).
+- Última sincronización de este documento: **2026-12-11** (Etapa Móvil del Panel:
+  PWA instalable con aviso post-login, UX táctil ≤768px, sesión en `localStorage`
+  y limpieza de endpoints temporales en Apps Script; rotación de clave confirmada).
 
 ---
 
@@ -20,13 +22,14 @@
 CAPA 1 — CLIENTE
   Sitio público  : public/ (HTML/CSS/JS estático, bilingüe ES/EN)
   Panel admin    : admin/index.html → se copia a public/admin.html en el build
-                   (monolito: 1 <style> + 1 <script>; sesión en sessionStorage)
+                   (monolito: 1 <style> + 1 <script>; sesión en localStorage;
+                   PWA instalable con scope exclusivo ./admin.html)
 CAPA 2 — BACKEND
   Google Apps Script (V8), fuente modular en `00_CORE/backend/core.gs` +
   `09_MARKETING/backend/analitica.gs`; `admin/apps-script.gs` es el artefacto
   de despliegue que genera `python 50_BUILD/concat_backend.py` (concatenación).
   doGet ?action=X&token=   /   POST text/plain JSON {tipo, token, ...}
-  Auth: token UUID en CacheService (8 h). Credenciales en constantes del script.
+  Auth: token UUID en CacheService (8 h). Credenciales en Script Properties (fail-closed).
 CAPA 3 — DATOS
   Google Sheets (cuenta ing.carlosurbina300). 20 hojas (ver §6). NO es
   transaccional: LockService + validación previa + compensación best-effort.
@@ -89,6 +92,7 @@ Mapa de relaciones: **`00_CORE/MAPA_DEPENDENCIAS.md`**.
   `ADMIN_CLAVE` no hay login) y el repo público ya no contiene ninguna clave.
   Rotar = editar la property + `60_DATA/credenciales.local.json` (gitignored,
   la leen los ~40 scripts vía `60_DATA/credenciales.py`). Sin redeploy.
+  **✅ Rotación de la clave histórica expuesta: completada (confirmado 2026-12-11).**
 
 ## 5. Contrato de API
 
@@ -233,6 +237,12 @@ como `monto_base`/`total_base`.
    de un producto se convierte con `p.moneda` (bug venta USD 2026-11-26: se
    convertía con la moneda de la venta y el costo se infló ×tipo_cambio).
    Regla: todo `aBase()` debe recibir la moneda de donde SALIÓ el número.
+10. **PWA del panel (2026-12-11)**: `manifest-admin.webmanifest` y `admin-sw.js`
+    usan `scope: './admin.html'` para no interceptar jamás el sitio público;
+    el SW solo cachea el cascarón estático (nunca `script.google.com`). En iOS
+    no existe `beforeinstallprompt`: se muestra guía Compartir → Agregar a
+    pantalla de inicio. Para iterar solo el panel sin montar Drive `G:`:
+    `python 50_BUILD/build_admin.py --public`.
 
 ## 16. Convenciones
 

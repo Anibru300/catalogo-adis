@@ -7,8 +7,29 @@ const CONFIG = {
   WHATSAPP: '15208392877'
 };
 
-let token = sessionStorage.getItem('adis_admin_token') || null;
-let usuario = sessionStorage.getItem('adis_admin_user') || '';
+/* Sesion persistente en localStorage: en una PWA instalada (sobre todo iOS)
+   sessionStorage se borra al cerrar la app. El token sigue expirando en 8 h
+   en el servidor y logout() lo revoca alla. Se migra sessionStorage viejo. */
+function leerSesionLocal(clave){
+  try {
+    let v = localStorage.getItem(clave);
+    if (!v) {
+      const viejo = sessionStorage.getItem(clave);
+      if (viejo) { localStorage.setItem(clave, viejo); sessionStorage.removeItem(clave); v = viejo; }
+    }
+    return v || '';
+  } catch (e) { try { return sessionStorage.getItem(clave) || ''; } catch (e2) { return ''; } }
+}
+function guardarSesionLocal(clave, valor){
+  try { localStorage.setItem(clave, valor); sessionStorage.removeItem(clave); }
+  catch (e) { try { sessionStorage.setItem(clave, valor); } catch (e2) {} }
+}
+function borrarSesionLocal(){
+  try { localStorage.removeItem('adis_admin_token'); localStorage.removeItem('adis_admin_user'); } catch (e) {}
+  try { sessionStorage.removeItem('adis_admin_token'); sessionStorage.removeItem('adis_admin_user'); } catch (e) {}
+}
+let token = leerSesionLocal('adis_admin_token') || null;
+let usuario = leerSesionLocal('adis_admin_user') || '';
 let products = [];
 let quoteItems = [];
 let starRating = 5;
@@ -88,8 +109,8 @@ function login(){
     .then(d=>{
       if (d && d.ok) {
         token = d.token; usuario = u;
-        sessionStorage.setItem('adis_admin_token', token);
-        sessionStorage.setItem('adis_admin_user', u);
+        guardarSesionLocal('adis_admin_token', token);
+        guardarSesionLocal('adis_admin_user', u);
         enterApp(u);
       } else {
         $('loginStatus').textContent = errMsg(d, 'Usuario o contraseña incorrectos.');
@@ -112,13 +133,15 @@ function enterApp(u){
   $('gFecha').value = fLocal();
   $('ingFecha').value = fLocal();
   $('pnlMes').value = new Date().toISOString().slice(0,7);
-  showTab('dash');
+  showTab(typeof tabInicialDesdeURL === 'function' ? tabInicialDesdeURL() : 'dash');
+  if (typeof actualizarTarjetaInstalarPWA === 'function') actualizarTarjetaInstalarPWA();
+  if (typeof ofrecerInstalacionPWA === 'function') setTimeout(()=>ofrecerInstalacionPWA(false), 600);
 }
 function logout(){
   try { apiPost({tipo:'logout'}); } catch(e) {} // FASE 0: revocar token en el servidor (best-effort)
   token = null; usuario = '';
-  sessionStorage.removeItem('adis_admin_token');
-  sessionStorage.removeItem('adis_admin_user');
+  borrarSesionLocal();
+  if (typeof cerrarAvisoInstalacionPWA === 'function') cerrarAvisoInstalacionPWA(false);
   $('appView').classList.add('hidden');
   $('loginView').classList.remove('hidden');
   $('loginPass').value = '';
@@ -127,18 +150,43 @@ function logout(){
 /* ---------- tabs ---------- */
 /* ---------- Salir del panel: cierra sesión (si hay) y vuelve al sitio público ---------- */
 function salirDelPanel() {
-  try { if (sessionStorage.getItem('adis_admin_token')) logout(); } catch (e) {}
-  try { sessionStorage.removeItem('adis_admin_token'); sessionStorage.removeItem('adis_admin_user'); } catch (e) {}
+  try { if (leerSesionLocal('adis_admin_token')) logout(); } catch (e) {}
+  borrarSesionLocal();
   window.location.href = './';
 }
 
-/* ---------- FASE 7: confirmación en dos pasos (sin confirm()) ---------- */
-const _confPend = new Set();
+/* ---------- Desplazar suavemente a un formulario recien abierto (movil) ---------- */
+function scrollAFormulario(id){
+  const el = typeof id === 'string' ? $(id) : id;
+  if (!el) return;
+  setTimeout(()=>{
+    try { el.scrollIntoView({behavior:'smooth', block:'start'}); } catch (e) { el.scrollIntoView(); }
+  }, 60);
+}
+
+/* ---------- FASE 7: confirmación en dos pasos (sin confirm()) ----------
+   Marca el boton pulsado con un borde/fondo rojo pulsante SIN cambiar su
+   texto (asi no se deforman las filas de las tablas ni cambia su tamano),
+   y el aviso flotante indica "vuelve a hacer clic para CONFIRMAR". */
+const _confPend = new Map();
 function confirma(key, msg){
-  if (_confPend.has(key)) { _confPend.delete(key); return true; }
-  _confPend.add(key);
-  notice(msg + ' — vuelve a hacer clic para CONFIRMAR.', true);
-  setTimeout(()=>_confPend.delete(key), 5000);
+  const ev = (typeof event !== 'undefined') ? event : null;
+  const btn = ev && ev.currentTarget && ev.currentTarget.tagName === 'BUTTON' ? ev.currentTarget : null;
+  if (_confPend.has(key)) {
+    const prev = _confPend.get(key);
+    clearTimeout(prev.timer);
+    if (prev.btn && prev.btn.isConnected) prev.btn.classList.remove('btn-confirmando');
+    _confPend.delete(key);
+    return true;
+  }
+  const entrada = { btn: btn, timer: null };
+  if (btn) btn.classList.add('btn-confirmando');
+  entrada.timer = setTimeout(()=>{
+    _confPend.delete(key);
+    if (entrada.btn && entrada.btn.isConnected) entrada.btn.classList.remove('btn-confirmando');
+  }, 5000);
+  _confPend.set(key, entrada);
+  notice('⚠️ ' + msg + ' — Vuelve a tocar el botón para CONFIRMAR.', true);
   return false;
 }
 

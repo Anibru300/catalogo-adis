@@ -2,11 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>Panel · ADIS Diseño & Remodelación</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0B0D'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='14' font-weight='bold' fill='%23B08C3D' text-anchor='middle'%3EAD%3C/text%3E%3C/svg%3E">
+<!-- PWA: app instalable del panel (alcance exclusivo admin.html) -->
+<link rel="manifest" href="manifest-admin.webmanifest">
+<meta name="theme-color" content="#0F0F0F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel ADIS">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/admin-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /*__ADMIN_CSS__*/</style>
@@ -121,7 +130,8 @@
       </details>
           <button class="tab" data-tab="ayuda" onclick="showTab('ayuda')">Ayuda</button>
     </nav>
-    <button id="menuToggle" onclick="document.getElementById('mainMenu').classList.toggle('open')" aria-label="Menú">☰</button>
+    <button id="menuSearchBtn" onclick="abrirCmdk()" aria-label="Buscar sección" title="Buscar sección">🔍</button>
+    <button id="menuToggle" onclick="alternarMenuMovil()" aria-label="Menú">☰</button>
     <button class="btn btn-sm" onclick="logout()">Cerrar sesión</button>
   </header>
 
@@ -228,13 +238,14 @@
           <button type="button" id="pLangEn" onclick="setPropLang('EN')">🇺🇸 EN</button>
         </div>
         <button class="btn btn-sm" id="pRevTrad" onclick="abrirRevisionTrad_()" title="Revisar y corregir la traducción al inglés" style="display:none;">🧐 Revisar traducción</button>
-        <button class="btn" onclick="newProposal()">🆕 Nueva</button>
-        <button class="btn" onclick="descargarPDF()">⬇️ Descargar PDF</button>
-        <button class="btn" onclick="printProposal()">🖨️ Imprimir</button>
-        <button class="btn" onclick="sendProposalWhatsApp()">🟢 WhatsApp</button>
-        <button class="btn btn-solid" onclick="saveProposal()">💾 Guardar cotización</button>
+        <button class="btn prop-top-act" onclick="newProposal()">🆕 Nueva</button>
+        <button class="btn prop-top-act" onclick="descargarPDF()">⬇️ Descargar PDF</button>
+        <button class="btn prop-top-act" onclick="printProposal()">🖨️ Imprimir</button>
+        <button class="btn prop-top-act" onclick="sendProposalWhatsApp()">🟢 WhatsApp</button>
+        <button class="btn btn-solid prop-top-act" onclick="saveProposal()">💾 Guardar cotización</button>
+        <button class="btn" id="pBtnPreview" onclick="alternarPreviewProp()" aria-expanded="false">👁️ Vista previa</button>
       </div>
-      <div class="prop-layout">
+      <div class="prop-layout" id="propLayout">
         <div>
           <details class="prop-sec" open>
             <summary>01 · Datos del cliente y del proyecto</summary>
@@ -280,7 +291,7 @@
               <div class="row" style="align-items:end;">
                 <div>
                   <label>Precio final de la cotización</label>
-                  <input type="number" id="pPrecioFinal" min="0" step="0.01" placeholder="0.00" oninput="prop.precioFinal=this.value;updateTotalsUI();scheduleProp();">
+                  <input type="number" inputmode="decimal" id="pPrecioFinal" min="0" step="0.01" placeholder="0.00" oninput="prop.precioFinal=this.value;updateTotalsUI();scheduleProp();">
                 </div>
                 <div>
                   <label>Moneda</label>
@@ -296,14 +307,14 @@
                 </div>
                 <div>
                   <label>Tasa %</label>
-                  <input type="number" id="pTasaIva" min="0" max="100" step="0.01" value="16" style="width:90px;" oninput="prop.tasaIva=parseFloat(this.value)||0;updateTotalsUI();scheduleProp();">
+                  <input type="number" inputmode="decimal" id="pTasaIva" min="0" max="100" step="0.01" value="16" oninput="prop.tasaIva=parseFloat(this.value)||0;updateTotalsUI();scheduleProp();">
                 </div>
               </div>
               <div class="prop-tot" id="pTotales" style="flex-direction:column; align-items:flex-start; gap:0.45rem;">
                 <span>INVERSIÓN TOTAL: <b class="gold" id="pTotalTxt"></b></span>
                 <span class="muted" id="pDesgloseTxt" style="font-size:0.78rem;"></span>
                 <span class="muted" style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">Costo total (interno, opcional):
-                  <input type="number" id="pCosto" min="0" step="0.01" placeholder="0.00" oninput="prop.costo=this.value;renderUtilidad();scheduleProp();">
+                  <input type="number" inputmode="decimal" id="pCosto" min="0" step="0.01" placeholder="0.00" oninput="prop.costo=this.value;renderUtilidad();scheduleProp();">
                   <b id="pUtil"></b>
                 </span>
               </div>
@@ -345,6 +356,11 @@
           </details>
         </div>
         <div class="prop-preview" id="propPreview"></div>
+      </div>
+      <div id="propMobileBar" aria-label="Acciones de la cotización">
+        <button type="button" class="btn btn-solid" onclick="saveProposal()">💾 Guardar</button>
+        <button type="button" class="btn" onclick="sendProposalWhatsApp()">🟢 WhatsApp</button>
+        <button type="button" class="btn" onclick="descargarPDF()">⬇️ PDF</button>
       </div>
     </section>
 
@@ -953,6 +969,7 @@
     <!-- AYUDA (FASE 8: guia del dueno del negocio) -->
     <section id="tab-ayuda" class="panel hidden">
       <div class="toolbar"><h2 style="margin:0;">❓ Ayuda — ¿Para qué sirve cada sección?</h2></div>
+      <div class="card-box" id="ayudaPwaInstalar" style="margin-bottom:1rem;"></div>
       <div class="card-box" style="margin-bottom:1rem;">
         <h3 class="flow-h">🧭 El ciclo completo del negocio (en orden)</h3>
         <div class="ayuda-flujo">
@@ -1006,6 +1023,25 @@
       </div>
     </section>
   </main>
+
+  <!-- Navegacion inferior tactil (solo visible en movil <=768px) -->
+  <nav id="bottomNav" aria-label="Navegación rápida">
+    <button type="button" data-btab="dash" onclick="showTab('dash')"><span class="bn-ico">🏠</span><span>Resumen</span></button>
+    <button type="button" data-btab="expenses" onclick="showTab('expenses')"><span class="bn-ico">📉</span><span>Gastos</span></button>
+    <button type="button" id="bnCapturar" class="bn-fab" onclick="alternarCapturaRapida()" aria-label="Capturar movimiento"><span class="bn-mas">＋</span><span>Capturar</span></button>
+    <button type="button" data-btab="proposal" onclick="showTab('proposal')"><span class="bn-ico">📝</span><span>Cotizar</span></button>
+    <button type="button" id="bnMenu" onclick="alternarMenuMovil()"><span class="bn-ico">☰</span><span>Menú</span></button>
+  </nav>
+  <div id="capturaBackdrop" class="hidden" onclick="alternarCapturaRapida(false)"></div>
+  <div id="capturaSheet" class="hidden" role="dialog" aria-label="Captura rápida">
+    <div class="cs-handle"></div>
+    <h3>¿Qué quieres capturar?</h3>
+    <button type="button" onclick="accionCapturaRapida('sales')"><span class="cs-ico">💵</span><div><b>Nueva venta</b><small>Descuenta material del inventario</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('cobros')"><span class="cs-ico">💰</span><div><b>Registrar ingreso / cobro</b><small>Dinero que entra al negocio</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('expenses')"><span class="cs-ico">📉</span><div><b>Registrar gasto</b><small>Compra de material, gasolina, renta…</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('proposal')"><span class="cs-ico">📝</span><div><b>Nueva cotización</b><small>Propuesta con folio y PDF para WhatsApp</small></div></button>
+    <button type="button" onclick="accionCapturaRapida('movimiento')"><span class="cs-ico">📦</span><div><b>Entrada / salida de material</b><small>Movimientos y traspasos de inventario</small></div></button>
+  </div>
 </div>
 
 <!-- Area de impresion -->

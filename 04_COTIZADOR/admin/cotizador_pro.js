@@ -393,13 +393,24 @@ function setFotoProyecto(idx, input){
   fileToDataURL(f, url => { migraFotosProyecto_(); prop.fotosProyecto[idx].data = url; renderFotoProy(); renderProposal(); schedulePropDraft(); });
   input.value = '';
 }
+/* Etapa Móvil: alterna el atributo capture antes de abrir el selector nativo.
+   En iOS/Android, capture="environment" abre la cámara trasera directo;
+   sin capture abre la galería/archivos. */
+function prepararCamara_(inputId, usarCamara){
+  const inp = $(inputId);
+  if (!inp) return;
+  if (usarCamara) inp.setAttribute('capture', 'environment');
+  else inp.removeAttribute('capture');
+}
 function renderFotoProy(){
   migraFotosProyecto_();
   const g = $('pFotoProyGrid'); if (!g) return;
   g.innerHTML = prop.fotosProyecto.map((f,i)=>
     '<div class="photo-slot'+(f && f.data?' filled':'')+'">' +
-    (f && f.data ? '<img src="'+f.data+'" alt="Proyecto"><button class="del" onclick="prop.fotosProyecto['+i+'].data=null;renderFotoProy();renderProposal();schedulePropDraft()">✕</button>'
-            : '<label class="ph-add" for="pFotoProy'+i+'">📷 Foto '+(i+1)+'<br><span class="muted" style="font-size:0.68rem;">JPG, PNG — se comprime sola</span></label>') +
+    (f && f.data ? '<img src="'+f.data+'" alt="Proyecto"><button class="del" aria-label="Quitar foto" onclick="prop.fotosProyecto['+i+'].data=null;renderFotoProy();renderProposal();schedulePropDraft()">✕</button>'
+            : '<div class="ph-add"><b>Foto '+(i+1)+'</b><div class="ph-add-btns">' +
+              '<label for="pFotoProy'+i+'" onclick="prepararCamara_(\'pFotoProy'+i+'\',true)">📷 Tomar</label>' +
+              '<label for="pFotoProy'+i+'" onclick="prepararCamara_(\'pFotoProy'+i+'\',false)">🖼️ Galería</label></div></div>') +
     '<input type="file" id="pFotoProy'+i+'" accept="image/*" onchange="setFotoProyecto('+i+',this)">' +
     '</div>').join('');
 }
@@ -413,14 +424,28 @@ function setFotoProducto(idx, input){
 function renderFotosGrid(){
   $('pFotosGrid').innerHTML = prop.fotos.map((f,i)=>
     '<div class="photo-slot'+(f && f.data?' filled':'')+'">' +
-    (f && f.data ? '<img src="'+f.data+'" alt="Foto de producto"><button class="del" onclick="prop.fotos['+i+'].data=null;renderFotosGrid();renderProposal();schedulePropDraft()">✕</button>'
-            : '<label class="ph-add" for="pFoto'+i+'">📷 Foto '+(i+1)+'</label>') +
+    (f && f.data ? '<img src="'+f.data+'" alt="Foto de producto"><button class="del" aria-label="Quitar foto" onclick="prop.fotos['+i+'].data=null;renderFotosGrid();renderProposal();schedulePropDraft()">✕</button>'
+            : '<div class="ph-add"><b>Foto '+(i+1)+'</b><div class="ph-add-btns">' +
+              '<label for="pFoto'+i+'" onclick="prepararCamara_(\'pFoto'+i+'\',true)">📷 Tomar</label>' +
+              '<label for="pFoto'+i+'" onclick="prepararCamara_(\'pFoto'+i+'\',false)">🖼️ Galería</label></div></div>') +
     '<input type="file" id="pFoto'+i+'" accept="image/*" onchange="setFotoProducto('+i+',this)">' +
-    '<input placeholder="Descripción:" value="'+esc((f && f.desc) || '')+'" oninput="prop.fotos['+i+'].desc=this.value;scheduleProp()" style="font-size:0.75rem; padding:0.4rem 0.5rem;">' +
+    '<input placeholder="Descripción:" value="'+esc((f && f.desc) || '')+'" oninput="prop.fotos['+i+'].desc=this.value;scheduleProp()">' +
     '</div>'
   ).join('');
 }
 function addFotoSlot(){ if (prop.fotos.length >= 12) { notice('Máximo 12 fotos de productos.', false); return; } prop.fotos.push({data:null,desc:''}); renderFotosGrid(); schedulePropDraft(); }
+
+/* Etapa Móvil: muestra/oculta la vista previa del documento bajo el formulario */
+function alternarPreviewProp(){
+  const lay = $('propLayout'), btn = $('pBtnPreview');
+  if (!lay) return;
+  const abierta = lay.classList.toggle('preview-abierta');
+  if (btn) {
+    btn.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+    btn.textContent = abierta ? '✏️ Editar' : '👁️ Vista previa';
+  }
+  if (abierta) setTimeout(()=>{ const p = $('propPreview'); if (p) p.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
+}
 
 /* ----- partidas ----- */
 function parseNum(v){ return parseFloat(String(v==null?'':v).replace(/[^0-9.]/g,'')) || 0; }
@@ -444,7 +469,7 @@ function renderItemRows(){
     '<tr>' +
     '<td><select onchange="itemProduct('+i+',this.value)">'+productOptionsHTML(it.pid)+'</select></td>' +
     '<td><input value="'+esc(it.descripcion)+'" placeholder="Descripción / especificaciones" oninput="prop.items['+i+'].descripcion=this.value;updItem('+i+');scheduleProp()"></td>' +
-    '<td><input type="number" min="0" step="any" value="'+it.cantidad+'" oninput="prop.items['+i+'].cantidad=parseFloat(this.value)||0;updItem('+i+');scheduleProp()"></td>' +
+    '<td><input type="number" inputmode="decimal" min="0" step="any" value="'+it.cantidad+'" oninput="prop.items['+i+'].cantidad=parseFloat(this.value)||0;updItem('+i+');scheduleProp()"></td>' +
     '<td><input value="'+esc(it.unidad)+'" oninput="prop.items['+i+'].unidad=this.value;updItem('+i+');scheduleProp()"></td>' +
     '<td><input type="number" min="0" step="any" value="'+it.precio+'" oninput="prop.items['+i+'].precio=parseFloat(this.value)||0;updItem('+i+');scheduleProp()"></td>' +
     '<td class="imp" id="pImp'+i+'"></td>' +

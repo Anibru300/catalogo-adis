@@ -1,5 +1,10 @@
 # Guía de configuración — Leads, Reseñas, Panel de administración y Cotizador
 
+> ℹ️ **NOTA (2026-12-11):** la plataforma ya está desplegada en producción. Esta
+guía queda como referencia de instalación inicial. Para actualizar el backend
+sin cambiar la URL usa siempre **`00_CORE/backend/GUIA_DESPLIEGUE.md`**, y para
+publicar solo el panel/PWA sin regenerar el catálogo: `python 50_BUILD/build_admin.py --public`.
+
 > ⚠️ **ACTUALIZACIÓN (septiembre 2026):** el panel ahora incluye el **Cotizador profesional**
 > (propuestas con el formato ADIS, folio automático y fotos). Para que funcione el guardado:
 > abre Apps Script → pega de nuevo el código de `admin/apps-script.gs` → Guardar →
@@ -24,18 +29,21 @@
 
 1. En la hoja: **Extensiones → Apps Script**.
 2. Borra todo el contenido del archivo `Código.gs` y pega el contenido completo de
-   [`admin/apps-script.gs`](apps-script.gs) (está en el proyecto, ábrelo con el bloc de notas).
-3. **Cambia las credenciales** en las primeras líneas:
-   ```js
-   var ADMIN_USUARIO = 'admin';          // tu usuario
-   var ADMIN_CLAVE   = 'pon-una-clave-larga-y-segura';
-   ```
+   [`admin/apps-script.gs`](apps-script.gs) (artefacto generado por `python 50_BUILD/concat_backend.py`).
+3. **Configura las credenciales en Script Properties** (⚙️ Configuración del proyecto →
+   Propiedades del script → `ADMIN_USUARIO` y `ADMIN_CLAVE`). Desde el 2026-11-30 el
+   código es **fail-closed**: NO lleva clave en el código ni en el repo.
+   Pasos exactos en `00_CORE/backend/GUIA_DESPLIEGUE.md` §2.
 
 ---
 
 ## Paso 3 — Desplegar como aplicación web
 
-1. En Apps Script: **Implementar → Nueva implementación**.
+> **Solo para la instalación inicial** (cuando aún no existe ninguna implementación).
+> Si ya existe (caso actual de ADIS), NUNCA uses «Nueva implementación» porque cambia
+> la URL `/exec`: usa **Implementar → Administrar implementaciones → ✏️ → Nueva versión**.
+
+1. En Apps Script: **Implementar → Nueva implementación** (únicamente la primera vez).
 2. Tipo: **Aplicación web** y configura:
    - *Ejecutar como:* **Yo** (la cuenta de la hoja)
    - *Quién tiene acceso:* **Cualquier persona** ← necesario para que el formulario del sitio pueda enviar leads
@@ -48,18 +56,14 @@
 
 ## Paso 4 — Conectar el sitio web y el panel
 
-Dame la URL `/exec` y yo la pongo en los 3 lugares (o hazlo tú):
+La URL `/exec` se configura en **un solo lugar**: `00_CORE/config/plataforma.json`
+(`url_backend`). El build la inyecta automáticamente al sitio público y a `public/admin.html`.
 
-| Archivo | Variable |
-|---|---|
-| `generar_web.py` (arriba, sección CONFIGURACIÓN) | `LEADS_URL` y `REVIEWS_URL` |
-| `admin/index.html` (bloque `CONFIG` al final) | `API_URL` |
-
-Después: regenerar el sitio y subir a GitHub:
+Después: regenerar el sitio (o solo el panel con `python 50_BUILD/build_admin.py --public`) y subir:
 ```bash
-cd C:\Users\Carlos\Desktop\Pagina
+cd "C:\Users\Carlos\Desktop\Adis Diseño plataforma"
 "C:\Users\Carlos\AppData\Local\Programs\Python\Python313\python" generar_web.py
-git add -A && git commit -m "feat: captacion de leads, reseñas en vivo y panel admin" && git push origin main
+git add -A && git commit -m "feat: actualización de plataforma" && git push origin main
 ```
 
 ## Cómo queda todo funcionando
@@ -111,7 +115,8 @@ En la pestaña **Cotizador** del panel armas la propuesta completa, igual que tu
 
 Ya está hecho en el código, pero conviene saberlo:
 
-- El panel **no está enlazado en ninguna parte del sitio** (no se puede encontrar navegando).
+- El panel tiene un acceso discreto (ícono de escudo en el encabezado del sitio) y
+  **no está indexado** en buscadores; la barrera real es el login con token de 8 h.
 - `admin.html` tiene `noindex` (Google no lo indexa) y está en `Disallow` del `robots.txt`.
 - La contraseña **nunca** viaja al navegador: se valida en el servidor (Apps Script) y solo regresa un *token* de sesión temporal (8 horas).
 - La URL directa sigue existiendo (`/admin.html`) — la contraseña es la barrera. Usa una clave larga.

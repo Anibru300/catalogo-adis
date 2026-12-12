@@ -50,10 +50,10 @@ function loadDash(){
       '<div class="pnl-card"><div class="k">Proyectos activos</div><div class="v">'+nProy+'</div></div>';
     const colorP = { CRITICA: '#e37c7c', ALTA: '#e8b96a', MEDIA: '#8ab4e8' };
     $('dashAlertas').innerHTML = als.length
-      ? '<strong>Alertas que necesitan atención:</strong><table style="margin-top:0.5rem;"><tbody>' +
+      ? '<strong>Alertas que necesitan atención:</strong><div class="table-scroll"><table style="margin-top:0.5rem;"><tbody>' +
         als.slice(0, 8).map(a=>'<tr><td style="white-space:nowrap;"><span style="color:'+(colorP[a.prioridad]||'#e8b96a')+';font-weight:700;font-size:0.7rem;">'+esc(a.prioridad)+'</span></td><td style="font-size:0.85rem;">'+esc(a.detalle)+'</td></tr>').join('') +
         (als.length > 8 ? '<tr><td colspan="2" class="muted">… y '+(als.length-8)+' más. <a href="#" onclick="showTab(\'pnl\'); return false;" style="color:var(--gold);">Ver todas en Resultados</a></td></tr>' : '') +
-        '</tbody></table>'
+        '</tbody></table></div>'
       : '<strong style="color:#7ce3a1;">Todo bajo control.</strong> <span class="muted">Sin alertas de inventario, cobros, pagos ni compras.</span>';
   });
 }

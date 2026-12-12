@@ -56,11 +56,11 @@ function loadAlertas(){
     box.innerHTML = '<div class="card-box" style="border-left:3px solid #e37c7c;"><strong>'+als.length+' alerta(s):</strong> <span class="muted">' +
       als.length + ' pendiente(s) — ' + als.filter(a=>a.prioridad==='CRITICA').length + ' crítica(s), ' +
       als.filter(a=>a.prioridad==='ALTA').length + ' alta(s), ' + als.filter(a=>a.prioridad==='MEDIA').length + ' media(s).</span>' +
-      '<table style="margin-top:0.6rem;"><tbody>' + als.slice(0, 15).map(a=>
+      '<div class="table-scroll"><table style="margin-top:0.6rem;"><tbody>' + als.slice(0, 15).map(a=>
         '<tr><td style="white-space:nowrap;"><span style="color:'+(colorP[a.prioridad]||'#e8b96a')+';font-weight:700;font-size:0.7rem;">'+esc(a.prioridad)+'</span></td>' +
         '<td style="font-size:0.85rem;">'+esc(a.detalle)+'</td></tr>').join('') +
       (als.length > 15 ? '<tr><td colspan="2" class="muted">… y '+(als.length-15)+' más (revísalas en su módulo).</td></tr>' : '') +
-      '</tbody></table></div>';
+      '</tbody></table></div></div>';
   }).catch(()=>{});
 }
 function fillPnlProyectos(){

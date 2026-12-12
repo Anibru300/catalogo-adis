@@ -114,13 +114,13 @@ function addOCItem(pid){
   renderOCItems();
 }
 function renderOCItems(){
-  $('ocItems').innerHTML = ocItems.length ? '<table style="width:100%;"><thead><tr><th>Producto</th><th style="width:90px;">Cantidad</th><th style="width:110px;">Costo unit.</th><th style="width:80px;">Importe</th><th></th></tr></thead><tbody>' +
+  $('ocItems').innerHTML = ocItems.length ? '<div class="table-scroll"><table style="width:100%;"><thead><tr><th>Producto</th><th style="width:90px;">Cantidad</th><th style="width:110px;">Costo unit.</th><th style="width:80px;">Importe</th><th></th></tr></thead><tbody>' +
     ocItems.map((it,i)=>'<tr><td>'+esc(it.nombre)+'</td>' +
-      '<td><input type="number" min="1" value="'+it.cantidad+'" onchange="ocItems['+i+'].cantidad=parseFloat(this.value)||1; renderOCItems()"></td>' +
-      '<td><input type="number" min="0" step="0.01" value="'+it.costo_unit+'" onchange="ocItems['+i+'].costo_unit=parseFloat(this.value)||0; renderOCItems()"></td>' +
+      '<td><input type="number" inputmode="decimal" aria-label="Cantidad" min="1" value="'+it.cantidad+'" onchange="ocItems['+i+'].cantidad=parseFloat(this.value)||1; renderOCItems()"></td>' +
+      '<td><input type="number" inputmode="decimal" aria-label="Costo unitario" min="0" step="0.01" value="'+it.costo_unit+'" onchange="ocItems['+i+'].costo_unit=parseFloat(this.value)||0; renderOCItems()"></td>' +
       '<td>'+fmtMoney(it.cantidad*it.costo_unit)+'</td>' +
-      '<td><button class="del" onclick="ocItems.splice('+i+',1); renderOCItems()">✕</button></td></tr>').join('') +
-    '</tbody></table>' : '<p class="muted" style="font-size:0.75rem;">Sin productos todavía.</p>';
+      '<td><button class="del" aria-label="Quitar producto" onclick="ocItems.splice('+i+',1); renderOCItems()">✕</button></td></tr>').join('') +
+    '</tbody></table></div>' : '<p class="muted" style="font-size:0.75rem;">Sin productos todavía.</p>';
   updateOCTotals();
 }
 function ocTotalsCalc(){
@@ -161,13 +161,14 @@ function showRecepForm(id){
   const o = ocCache.filter(x=>String(x.id)===String(id))[0];
   if (!o) return;
   $('ocForms').innerHTML = '<div class="card-box"><p style="margin-bottom:0.5rem;"><strong>Recibir mercancía — '+esc(o.folio)+'</strong> <span class="muted">'+esc(o.proveedor)+' · almacén '+esc(o.almacen)+'</span></p>' +
-    '<table style="width:100%;"><thead><tr><th>Producto</th><th>Pedido</th><th>Recibido</th><th>Pendiente</th><th style="width:110px;">A recibir</th></tr></thead><tbody>' +
+    '<div class="table-scroll"><table style="width:100%;"><thead><tr><th>Producto</th><th>Pedido</th><th>Recibido</th><th>Pendiente</th><th style="width:110px;">A recibir</th></tr></thead><tbody>' +
     o.partidas.map((p,i)=>'<tr><td>'+esc(p.producto)+'</td><td>'+esc(p.cantidad)+'</td><td>'+esc(p.recibido)+'</td><td>'+esc(p.pendiente)+'</td>' +
-      '<td><input type="number" id="rec'+i+'" min="0" max="'+p.pendiente+'" step="0.01" value="'+(p.pendiente||0)+'"'+(p.pendiente?'':' disabled')+'></td></tr>').join('') +
-    '</tbody></table>' +
+      '<td><input type="number" inputmode="decimal" id="rec'+i+'" min="0" max="'+p.pendiente+'" step="0.01" value="'+(p.pendiente||0)+'"'+(p.pendiente?'':' disabled')+'></td></tr>').join('') +
+    '</tbody></table></div>' +
     '<p class="muted" style="font-size:0.72rem;margin-top:0.4rem;">Al guardar, cada recepción genera una ENTRADA de inventario trazable vinculada a esta OC, y se actualiza el último costo del producto.</p>' +
     '<div class="toolbar" style="margin-top:0.8rem;"><button class="btn btn-solid btn-sm" onclick="saveRecepcion(\''+o.id+'\')">💾 Registrar recepción</button> ' +
     '<button class="btn btn-sm" onclick="$(\'ocForms\').innerHTML=\'\'">Cancelar</button></div></div>';
+  if (typeof scrollAFormulario === 'function') scrollAFormulario('ocForms');
 }
 function saveRecepcion(ocId){
   const o = ocCache.filter(x=>String(x.id)===String(ocId))[0];
